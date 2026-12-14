@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[a-z0-9-]{1,24}$/)",
+        "$pid": {
+          ".write": "$room.matches(/^[a-z0-9-]{1,24}$/) && $pid.matches(/^[a-z0-9]{4,12}$/)",
+          "n":  { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "c":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "p":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+          "s":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60" },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "kl": { ".validate": "newData.isString() && newData.val().length <= 600" }
+        }
+      }
+    },
+    "issues": {
+      ".read": true,
+      "$id": { ".write": true }
+    }
+  }
+}

@@ -195,7 +195,7 @@ function toBalcony() { if (!G.S.fin) return; W.balc = !W.balc; if (W.balc) { W.h
 
 /* ---------- joint final ---------- */
 function startJoint(local) {
-  if (!G.S || !W || !W.go) return; JF.on = true; JF.climax = 0; JF.solo = !!local; JF.tm = 0; if (G.Qs) closeQ(); if (W.inside) exitTower(); if (W.balc) toBalcony(); G.S.ls = 0; $("jfb").classList.add("hide"); toast("Hamı meydanda dairə qurur…"); A.setMood("calm");
+  if (!G.S || !W || !W.go) return; A.heroicPreload(); JF.on = true; JF.climax = 0; JF.solo = !!local; JF.tm = 0; if (G.Qs) closeQ(); if (W.inside) exitTower(); if (W.balc) toBalcony(); G.S.ls = 0; $("jfb").classList.add("hide"); toast("Hamı meydanda dairə qurur…"); A.setMood("calm");
   if (!TEACH) { const me = PEERS.find(p => p.isMe), mid = me ? me.peer : "~me", ids = players().map(p => p.peer === "~me" ? mid : p.peer).sort(), i = Math.max(0, ids.indexOf(mid)), n = Math.max(1, ids.length), a = i / n * 6.283, tx = Math.cos(a) * 7.5, tz = -2 + Math.sin(a) * 7.5;
     W.auto = { pts: [[tx, tz]], i: 0, t: 0, done: () => { W.hero.rotation.y = Math.atan2(-tx, -(tz + 2)); if (!G.S.ls && JF.on && !JF.climax) $("jfb").classList.remove("hide"); } }; }
   pub();
@@ -204,6 +204,7 @@ function sendLight() { if (G.S.ls || JF.climax) return; G.S.ls = 1; $("jfb").cla
 function startClimax() {
   if (JF.climax) return; JF.climax = 1; JF.ct = 0; W.fall = 1; snd("fanfare"); A.setMood("explore"); const w = ranked().filter(p => p.f)[0]; JF.win = w ? w.n : "—"; setWinner(W.T, JF.win);
   W.towerBeam = 1; W.dawnT = .55; W.grand.target = 1; W.flag.target = 1;
+  A.heroicPreload();
   setTimeout(() => { if (JF.climax) W.T.winOn = 1; }, 3200);
   climaxCine(() => { if (!JF.climax || TEACH) return; const L2 = ranked(), me = L2.findIndex(p => p.me); $("clw").textContent = JF.win; $("clp").textContent = partsN() + "/5"; $("cls").textContent = G.S.pts;
     $("clr").textContent = me < 0 ? "" : `Sən ${ord(me + 1)} yerdəsən${G.S.fin ? "" : " (final tamamlanmayıb)"}`; $("cl").classList.remove("hide"); confetti(80); });

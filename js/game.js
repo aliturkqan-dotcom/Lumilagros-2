@@ -210,9 +210,9 @@ function startClimax() {
 }
 /* birgə finalın kamerası: işıqlar saata → saat → bayraq → ümumi plan → geri */
 function climaxCine(after) {
-  if (CINE) endCine(); const tp = $("tp"), tpOpen = tp && !tp.classList.contains("hide"); if (tpOpen) tp.classList.add("hide");
+  if (CINE) endCine(); const tp = $("tp"), tpOpen = tp && !tp.classList.contains("hide"); if (tpOpen) tp.classList.add("hide"); const fx = $("fcx"); if (fx) fx.classList.add("hide");
   const bp = cam.position.toArray(), bl = W.lk.toArray();
-  playCine({ dur: 13, onEnd: () => { if (tpOpen && JF.climax) tp.classList.remove("hide"); if (after) after(); },
+  playCine({ dur: 13, onEnd: () => { if (tpOpen && JF.climax) tp.classList.remove("hide"); if (fx && FC.on) fx.classList.remove("hide"); if (after) after(); },
     keys: [{ t: 0, p: bp, l: bl }, { t: 2.4, p: [0, 8, 12], l: [0, 6, -10] }, { t: 5, p: [7, 15, 5], l: [0, 17, -12] }, { t: 8, p: [9, 30, 6], l: [1.5, 29.5, -12] }, { t: 11, p: [-26, 22, 30], l: [0, 18, -14] }, { t: 13, p: bp, l: bl }],
     subs: [{ t: .4, text: "Bütün işıqlar Zaman Saatında birləşdi" }, { t: 4.8, text: "Zaman yenidən başladı" }, { t: 7.6, text: NATIONAL }],
     events: [{ t: 2.4, fn: () => { W.shock = 1; burst(0, 17, -11.5, 140, 0xffd27a, 9, .45, 1); } }, { t: 5, fn: () => burst(0, 26, -18, 160, 0xb27cff, 12, .5, 3) }, { t: 8, fn: () => burst(0, 31, -12, 120, 0x6fd8ff, 10, .45, 3) }] });
@@ -405,6 +405,7 @@ function loop(now) {
   W.dawn += ((W.dawnT || (G.S && G.S.fin ? .18 : 0)) - W.dawn) * Math.min(1, dt * .6); W.skyMat.uniforms.uDawn.value = W.dawn;
   /* camera */
   if (CINE) cineStep(dt);
+  else if (FC.on) fcStep(dt);
   else {
     let tp, tl, fast = false;
     if (document.body.classList.contains("selecting")) { const sx = selHeroes[SEL] ? selHeroes[SEL].root.position.x * .35 : 0; const pz = cam.aspect < .8 ? 2.2 : 4.4; tp = [sx, 1.85, pz]; tl = [sx, 1.25, 10]; fast = true; }
@@ -470,15 +471,42 @@ const ICON = {
   people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c.6-3.6 3-5.6 6-5.6s5.4 2 6 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M17 14.4c2.4.2 3.8 1.9 4.2 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 };
 
+/* ---------- sərbəst kamera (müəllim/proyektor): fırlat, yaxınlaşdır, yuxarıdan bax ---------- */
+const FC = { on: false, yaw: .6, pitch: .4, dist: 55, t: [0, 12, -8], pts: new Map(), pd: 0 };
+function fcStep(dt) {
+  const f = [-Math.sin(FC.yaw), -Math.cos(FC.yaw)], r = [-f[1], f[0]], sp = FC.dist * .7 * dt; let mx = 0, mz = 0;
+  if (keys.w || keys.ArrowUp) mz += 1; if (keys.s || keys.ArrowDown) mz -= 1; if (keys.d || keys.ArrowRight) mx += 1; if (keys.a || keys.ArrowLeft) mx -= 1;
+  if (keys.e) FC.t[1] = Math.min(40, FC.t[1] + sp * .5); if (keys.q) FC.t[1] = Math.max(0, FC.t[1] - sp * .5);
+  FC.t[0] = clamp(FC.t[0] + (f[0] * mz + r[0] * mx) * sp, -110, 110); FC.t[2] = clamp(FC.t[2] + (f[1] * mz + r[1] * mx) * sp, -110, 110);
+  const cp = Math.cos(FC.pitch), tx = FC.t[0] + Math.sin(FC.yaw) * cp * FC.dist, tz = FC.t[2] + Math.cos(FC.yaw) * cp * FC.dist; let ty = FC.t[1] + Math.sin(FC.pitch) * FC.dist; ty = Math.max(ty, H(tx, tz) + 1.2);
+  const k = Math.min(1, dt * 8); cam.position.x += (tx - cam.position.x) * k; cam.position.y += (ty - cam.position.y) * k; cam.position.z += (tz - cam.position.z) * k;
+  W.lk.x += (FC.t[0] - W.lk.x) * k; W.lk.y += (FC.t[1] - W.lk.y) * k; W.lk.z += (FC.t[2] - W.lk.z) * k; cam.lookAt(W.lk);
+}
+function fcMove(e) {
+  const o = FC.pts.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1]; FC.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (FC.pts.size >= 2) { const [a, b] = [...FC.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (FC.pd) FC.dist = clamp(FC.dist * FC.pd / d, 8, 170); FC.pd = d; return; }
+  FC.yaw -= dx * .006; FC.pitch = clamp(FC.pitch + dy * .005, -.15, 1.45);
+}
+function fcToggle(on) {
+  FC.on = on; FC.pts.clear(); const b = $("tfc"), x = $("fcx"); if (b) b.textContent = on ? "Sərbəst kamera: açıq" : "Sərbəst kamera"; if (x) x.classList.toggle("hide", !on);
+  if (on) { FC.yaw = W.yaw || .6; FC.pitch = .4; FC.dist = 55; FC.t = [0, 14, -8]; $("tp").classList.add("min"); toast("Sürüşdür — fırlat, təkər / iki barmaq — yaxınlaşdır, WASD — hərəkət"); }
+}
+function fcSetup() {
+  const row = $("tjf") && $("tjf").parentNode; if (!row || $("tfc")) return;
+  const b = document.createElement("button"); b.className = "btn small"; b.id = "tfc"; b.type = "button"; b.textContent = "Sərbəst kamera"; b.onclick = () => fcToggle(!FC.on); row.appendChild(b);
+  const x = document.createElement("button"); x.className = "btn small hide"; x.id = "fcx"; x.type = "button"; x.textContent = "Kameradan çıx"; x.style.cssText = "width:auto;min-width:0;padding:.55rem 1.3rem;position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30"; x.onclick = () => fcToggle(false); document.body.appendChild(x);
+  $("cv").addEventListener("wheel", e => { if (!FC.on) return; e.preventDefault(); FC.dist = clamp(FC.dist * Math.exp(e.deltaY * .0012), 8, 170); }, { passive: false });
+}
+
 /* ---------- input ---------- */
 function bindInput() {
   const cv = $("cv");
-  cv.addEventListener("pointerdown", e => { if (!W || !W.go || G.Qs || CINE) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  cv.addEventListener("pointerdown", e => { if (FC.on && !CINE) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} FC.pts.set(e.pointerId, [e.clientX, e.clientY]); return; } if (!W || !W.go || G.Qs || CINE) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     if (e.pointerType !== "mouse" && e.clientX < innerWidth * .5 && J.id === null) { J.id = e.pointerId; J.x0 = e.clientX; J.y0 = e.clientY; const j = $("joy"); j.style.left = e.clientX + "px"; j.style.top = e.clientY + "px"; j.classList.remove("hide"); }
     else if (L.id === null) { L.id = e.pointerId; L.x = e.clientX; L.y = e.clientY; } });
-  cv.addEventListener("pointermove", e => { if (e.pointerId === J.id) { J.dx = clamp((e.clientX - J.x0) / 45, -1.2, 1.2); J.dy = clamp((e.clientY - J.y0) / 45, -1.2, 1.2); $("kn").style.transform = `translate(${clamp(J.dx, -1, 1) * 30}px,${clamp(J.dy, -1, 1) * 30}px)`; }
+  cv.addEventListener("pointermove", e => { if (FC.on && FC.pts.has(e.pointerId)) { fcMove(e); return; } if (e.pointerId === J.id) { J.dx = clamp((e.clientX - J.x0) / 45, -1.2, 1.2); J.dy = clamp((e.clientY - J.y0) / 45, -1.2, 1.2); $("kn").style.transform = `translate(${clamp(J.dx, -1, 1) * 30}px,${clamp(J.dy, -1, 1) * 30}px)`; }
     else if (e.pointerId === L.id) { W.drag = performance.now(); W.yaw -= (e.clientX - L.x) * .006; W.pitch = clamp(W.pitch - (e.clientY - L.y) * .004, 0, 1); L.x = e.clientX; L.y = e.clientY; } });
-  const up = e => { if (e.pointerId === J.id) { J.id = null; J.dx = J.dy = 0; $("joy").classList.add("hide"); $("kn").style.transform = ""; } if (e.pointerId === L.id) L.id = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  const up = e => { FC.pts.delete(e.pointerId); FC.pd = 0; if (e.pointerId === J.id) { J.id = null; J.dx = J.dy = 0; $("joy").classList.add("hide"); $("kn").style.transform = ""; } if (e.pointerId === L.id) L.id = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   addEventListener("keydown", e => {
     if (CINE && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); endCine(); return; }
     if (document.body.classList.contains("selecting") && !/INPUT/.test(document.activeElement && document.activeElement.tagName)) { if (e.key === "ArrowLeft") pickChar(SEL - 1); if (e.key === "ArrowRight") pickChar(SEL + 1); }
@@ -497,6 +525,7 @@ function bindInput() {
   $("balb").onclick = toBalcony; $("sgb").onclick = () => { if (!G.S.fin) return; G.S.sg = (G.S.sg || 0) + 1; sigBeam(W.hero.position.x, W.hero.position.z, W.hero.position.y); snd("star"); pub(); };
   $("jfb").onclick = sendLight; $("solobtn").onclick = () => { $("solobtn").classList.add("hide"); startJoint(true); };
   $("clx").onclick = () => { $("cl").classList.add("hide"); JF.on = false; JF.climax = 0; W.T.winOn = 0; W.towerBeam = 0; W.beamUp.material.opacity = 0; W.dawnT = 0; showFinBtns(); };
+  fcSetup();
   $("tjf").onclick = () => { TJ.epoch = Math.floor(Date.now() / 1000); TJ.phase = 1; JF.epoch = TJ.epoch; startJoint(false); pub(); toast("Birgə final başladı"); };
   const kickIds = (ids, all) => { TJ.ko = Date.now(); if (all) { TJ.ka = 1; TJ.kl = ""; } else { TJ.ka = 0; const l = new Set(String(TJ.kl || "").split(",").filter(Boolean)); ids.forEach(i => l.add(i)); TJ.kl = [...l].join(","); } pub(); };
   $("tb").onclick = e => { const b = e.target.closest("[data-k]"); if (!b || !TEACH) return; const id = b.dataset.k; if (KC === id) { KC = ""; kickIds([id], false); toast("Şagird otaqdan çıxarıldı"); tpDraw(); } else { KC = id; clearTimeout(KCt); KCt = setTimeout(() => { KC = ""; tpDraw(); }, 5000); tpDraw(); } };

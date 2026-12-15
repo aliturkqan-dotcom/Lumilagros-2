@@ -203,10 +203,19 @@ function startJoint(local) {
 function sendLight() { if (G.S.ls || JF.climax) return; G.S.ls = 1; $("jfb").classList.add("hide"); flyLight(W.hero.position); snd("star"); A.vib(30); toast("İşığın saata uçdu"); pub(); }
 function startClimax() {
   if (JF.climax) return; JF.climax = 1; JF.ct = 0; W.fall = 1; snd("fanfare"); A.setMood("explore"); const w = ranked().filter(p => p.f)[0]; JF.win = w ? w.n : "—"; setWinner(W.T, JF.win);
-  W.towerBeam = 1; W.dawnT = .55; W.grand.target = 1; W.flag.target = 1; setTimeout(() => toast(NATIONAL), 4200);
+  W.towerBeam = 1; W.dawnT = .55; W.grand.target = 1; W.flag.target = 1;
   setTimeout(() => { if (JF.climax) W.T.winOn = 1; }, 3200);
-  setTimeout(() => { if (!JF.climax || TEACH) return; const L2 = ranked(), me = L2.findIndex(p => p.me); $("clw").textContent = JF.win; $("clp").textContent = partsN() + "/5"; $("cls").textContent = G.S.pts;
-    $("clr").textContent = me < 0 ? "" : `Sən ${ord(me + 1)} yerdəsən${G.S.fin ? "" : " (final tamamlanmayıb)"}`; $("cl").classList.remove("hide"); confetti(80); }, 7000);
+  climaxCine(() => { if (!JF.climax || TEACH) return; const L2 = ranked(), me = L2.findIndex(p => p.me); $("clw").textContent = JF.win; $("clp").textContent = partsN() + "/5"; $("cls").textContent = G.S.pts;
+    $("clr").textContent = me < 0 ? "" : `Sən ${ord(me + 1)} yerdəsən${G.S.fin ? "" : " (final tamamlanmayıb)"}`; $("cl").classList.remove("hide"); confetti(80); });
+}
+/* birgə finalın kamerası: işıqlar saata → saat → bayraq → ümumi plan → geri */
+function climaxCine(after) {
+  if (CINE) endCine(); const tp = $("tp"), tpOpen = tp && !tp.classList.contains("hide"); if (tpOpen) tp.classList.add("hide");
+  const bp = cam.position.toArray(), bl = W.lk.toArray();
+  playCine({ dur: 13, onEnd: () => { if (tpOpen && JF.climax) tp.classList.remove("hide"); if (after) after(); },
+    keys: [{ t: 0, p: bp, l: bl }, { t: 2.4, p: [0, 8, 12], l: [0, 6, -10] }, { t: 5, p: [7, 15, 5], l: [0, 17, -12] }, { t: 8, p: [9, 30, 6], l: [1.5, 29.5, -12] }, { t: 11, p: [-26, 22, 30], l: [0, 18, -14] }, { t: 13, p: bp, l: bl }],
+    subs: [{ t: .4, text: "Bütün işıqlar Zaman Saatında birləşdi" }, { t: 4.8, text: "Zaman yenidən başladı" }, { t: 7.6, text: NATIONAL }],
+    events: [{ t: 2.4, fn: () => { W.shock = 1; burst(0, 17, -11.5, 140, 0xffd27a, 9, .45, 1); } }, { t: 5, fn: () => burst(0, 26, -18, 160, 0xb27cff, 12, .5, 3) }, { t: 8, fn: () => burst(0, 31, -12, 120, 0x6fd8ff, 10, .45, 3) }] });
 }
 
 /* ---------- spots / objective ---------- */

@@ -8,7 +8,7 @@ export const TEAMS = ["8a", "8b", "8c"];
 export const roomCode = c => (REJIM === "sinaq" ? "sinaq-" : "") + c;
 /* Müəllim PIN-i burada açıq yazılmır — yalnız SHA-256 izi saxlanılır. */
 export const TEACHER_SALT = "lumilagros-2|";
-export const TEACHER_HASH = "1e71f516ac032688aac3ca38c7a3c7941b5dee364c3cfcdcf0f56eae5670e5dd";
+export const TEACHER_HASH = "ca290d1597f3ca630031f0e881bca1bfa7cfa9df313b1bedf244bbc15859f31d";
 /* Bir şagirdin ala biləcəyi maksimum xal: 5 hissə × 10 + final 10 */
 export const MAX_PTS = 60;
 export const plausiblePts = (s, p, f) => Math.max(0, Math.min(+s || 0, 10 * Math.min(5, +p || 0) + (f ? 10 : 0)));

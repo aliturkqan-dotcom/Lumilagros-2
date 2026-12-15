@@ -1,6 +1,7 @@
 /* LUMİLAGROS 2.0 — səs mühərriki.
    Bütün səslər Web Audio API ilə real vaxtda sintez olunur (fayl yükləmək lazım deyil):
    reverb (konvolyusiya), FM zənglər, səs-küy filtrləri, generativ musiqi və gecə meşəsi ambiyansı. */
+import { heroic } from "./koroglu.js";
 let ctx = null, master, comp, sfxBus, musBus, ambBus, revIn, NOISE = null, MUTED = false;
 try { MUTED = localStorage.getItem("lmg2_mute") === "1"; } catch (e) {}
 const N2F = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -142,3 +143,6 @@ export function ambienceLevel(v) { if (AMB) AMB.g.gain.setTargetAtTime(.12 * v, 
 
 export function say(t) { if (MUTED || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; u.pitch = 1.4; u.rate = .85; u.volume = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
 export const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+/* final musiqisi («Koroğlu» ruhunda): fon musiqisi səngiyir, marş çalır, sonra fon qayıdır */
+export function heroicPlay() { if (!ctx || MUTED) return null; try { if (ctx.state === "suspended") ctx.resume(); const t = ctx.currentTime, r = heroic(ctx, master, t + .05, .85); musBus.gain.setTargetAtTime(.03, t, .5); musBus.gain.setTargetAtTime(.32, r.end, 2.5); return r; } catch (e) { return null; } }

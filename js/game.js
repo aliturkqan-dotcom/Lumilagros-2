@@ -212,10 +212,27 @@ function startClimax() {
 function climaxCine(after) {
   if (CINE) endCine(); const tp = $("tp"), tpOpen = tp && !tp.classList.contains("hide"); if (tpOpen) tp.classList.add("hide"); const fx = $("fcx"); if (fx) fx.classList.add("hide");
   const bp = cam.position.toArray(), bl = W.lk.toArray();
-  playCine({ dur: 13, onEnd: () => { if (tpOpen && JF.climax) tp.classList.remove("hide"); if (fx && FC.on) fx.classList.remove("hide"); if (after) after(); },
-    keys: [{ t: 0, p: bp, l: bl }, { t: 2.4, p: [0, 8, 12], l: [0, 6, -10] }, { t: 5, p: [7, 15, 5], l: [0, 17, -12] }, { t: 8, p: [9, 30, 6], l: [1.5, 29.5, -12] }, { t: 11, p: [-26, 22, 30], l: [0, 18, -14] }, { t: 13, p: bp, l: bl }],
-    subs: [{ t: .4, text: "Bütün işıqlar Zaman Saatında birləşdi" }, { t: 4.8, text: "Zaman yenidən başladı" }, { t: 7.6, text: NATIONAL }],
-    events: [{ t: 2.4, fn: () => { W.shock = 1; burst(0, 17, -11.5, 140, 0xffd27a, 9, .45, 1); } }, { t: 5, fn: () => burst(0, 26, -18, 160, 0xb27cff, 12, .5, 3) }, { t: 8, fn: () => burst(0, 31, -12, 120, 0x6fd8ff, 10, .45, 3) }] });
+  playCine({ dur: 36.5, onEnd: () => { if (tpOpen && JF.climax) tp.classList.remove("hide"); if (fx && FC.on) fx.classList.remove("hide"); if (after) after(); },
+    keys: [{ t: 0, p: bp, l: bl }, { t: 2.4, p: [0, 8, 12], l: [0, 6, -10] }, { t: 5, p: [7, 15, 5], l: [0, 17, -12] }, { t: 7.4, p: [9, 30, 6], l: [1.5, 29.5, -12] },
+      { t: 11, p: [-6, 31, 4], l: [1.5, 29.5, -12] }, { t: 15, p: [3, 25.5, 1], l: [1.8, 30, -12] }, { t: 19, p: [16, 37, 9], l: [1, 29, -12] }, { t: 23, p: [-24, 22, 22], l: [0, 25, -12] },
+      { t: 27, p: [26, 19, 32], l: [0, 24, -14] }, { t: 31, p: [8, 31, 7], l: [1.5, 29.6, -12] }, { t: 34.5, p: [30, 27, 48], l: [0, 22, -18] }, { t: 36.5, p: bp, l: bl }],
+    subs: [{ t: .4, text: "Bütün işıqlar Zaman Saatında birləşdi" }, { t: 4.8, text: "Zaman yenidən başladı" }, { t: 7.6, text: NATIONAL }, { t: 15, text: "" }, { t: 24, text: SLOGAN }, { t: 30, text: "" }],
+    events: [{ t: 2.4, fn: () => { W.shock = 1; burst(0, 17, -11.5, 140, 0xffd27a, 9, .45, 1); } }, { t: 5, fn: () => burst(0, 26, -18, 160, 0xb27cff, 12, .5, 3) },
+      { t: 6.4, fn: () => { A.heroicPlay(); springStart(); } }, { t: 8, fn: () => burst(0, 31, -12, 120, 0x6fd8ff, 10, .45, 3) }, { t: 34.6, fn: () => burst(1.5, 31, -12, 160, 0xffd27a, 11, .5, 2) }] });
+}
+/* final baharı: yer çiçəklənir, rənglər isinir (bir çəkiliş — telefonları yükləmir) */
+const HB = new THREE.Color(), HW = new THREE.Color(0xffc8e6), FW = new THREE.Color(0x7a4a8e);
+function springStart() {
+  if (W.spring) return; HB.copy(W.hemi.color); W.dawnT = .9; const n = Math.round(1400 * (QP.trees > .8 ? 1 : QP.trees > .5 ? .7 : .45)), pos = [], col = [], c = new THREE.Color(), pal = [0xff4d6d, 0xffffff, 0xff9ad5, 0xffd27a, 0xe05cff, 0xff6b3d];
+  for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) { const a = Math.random() * 6.283, r = 9 + Math.pow(Math.random(), .7) * 70, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - TW.x, z - TW.z) < 8) continue; pos.push(x, H(x, z) + .22, z); c.set(pal[k % pal.length]); col.push(c.r, c.g, c.b); k++; }
+  const tex = canvasTex(64, 64, (x, w) => { x.clearRect(0, 0, w, w); x.fillStyle = "#fff"; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; x.beginPath(); x.ellipse(32 + Math.cos(a) * 13, 32 + Math.sin(a) * 13, 12, 8, a, 0, 7); x.fill(); } x.fillStyle = "#ffd94a"; x.beginPath(); x.arc(32, 32, 7, 0, 7); x.fill(); });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.PointsMaterial({ map: tex, vertexColors: true, size: 0, transparent: true, alphaTest: .35, depthWrite: true }); const pts = new THREE.Points(g, m); pts.frustumCulled = false; sc.add(pts);
+  W.spring = { k: 0, m };
+}
+function springStep(dt) {
+  const S2 = W.spring; if (!S2) return; S2.k = Math.min(1, S2.k + dt / 5); const e = S2.k * S2.k * (3 - 2 * S2.k);
+  S2.m.size = 1.5 * e; W.hemi.color.copy(HB).lerp(HW, e * .55); W.hemi.intensity += e * .35; sc.fog.color.lerp(FW, e * .6); sc.fog.density *= 1 - e * .35;
 }
 
 /* ---------- spots / objective ---------- */
@@ -427,7 +444,7 @@ function loop(now) {
   /* cave darkness + garden fog tint */
   const s3 = STG[2], dcv = Math.hypot(hp.x - s3.cx, hp.z - s3.cz), inC = !W.inside && dcv < 9.6 && !CINE ? clamp((10.4 - dcv) / 1.5, 0, 1) : 0; W.cave += (inC - W.cave) * Math.min(1, dt * 4);
   W.hemi.intensity = 1.05 * (1 - .65 * W.cave) + W.dawn * .5; W.moon.intensity = 1.15 * (1 - .75 * W.cave) + W.dawn * .7; sc.fog.color.copy(skyC).lerp(darkC, W.cave);
-  { const dg = Math.hypot(hp.x - STG[0].cx, hp.z - STG[0].cz); W.gf = (W.gf || 0) + (clamp((64 - dg) / 30, 0, 1) - (W.gf || 0)) * Math.min(1, dt * 2); sc.fog.color.lerp(FOGP, W.gf * .6); sc.fog.density = .0085 + W.gf * .009; } s3.light.intensity = W.cave * 22;
+  { const dg = Math.hypot(hp.x - STG[0].cx, hp.z - STG[0].cz); W.gf = (W.gf || 0) + (clamp((64 - dg) / 30, 0, 1) - (W.gf || 0)) * Math.min(1, dt * 2); sc.fog.color.lerp(FOGP, W.gf * .6); sc.fog.density = .0085 + W.gf * .009; } springStep(dt); s3.light.intensity = W.cave * 22;
   /* ui */
   const a = $("act"); W.near = null;
   if (W.go && !Qs && !W.inside && !W.auto && !TEACH && !ovOpen() && !W.balc && !CINE) { let best = null, bd = 1e9; spotList().forEach(s => { const d = Math.hypot(hp.x - s.x, hp.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } }); W.near = best;
@@ -449,7 +466,7 @@ function start() {
   W.hero.position.set(hero ? hero.root.position.x : 0, 0, hero ? 8.6 : 5); W.hero.rotation.y = Math.PI; W.yaw = 0; W.vx = W.vz = 0; W.T.setTime(S.fin ? 270 : 220); W.dive = .35;
   document.body.classList.remove("selecting"); document.body.classList.add("playing");
   ["splash", "select", "cl", "rk", "pz"].forEach(x => $(x).classList.add("hide")); ["hud", "jb", "mm"].forEach(x => $(x).classList.remove("hide")); if (!TEACH) $("wv").classList.remove("hide");
-  if (TEACH) { $("tp").classList.remove("hide"); ["jb", "rkb"].forEach(x => $(x).classList.add("hide")); tpDraw(); setInterval(tpDraw, 2000); $("hp").innerHTML = "<b>Müəllim (izləmə)</b>"; $("hs").classList.add("hide"); W.hero.position.set(0, 0, 12); } else hud();
+  if (TEACH) { $("tp").classList.remove("hide"); Object.assign($("tp").style, { top: "auto", right: "auto", left: "max(10px,env(safe-area-inset-left))", bottom: "max(10px,env(safe-area-inset-bottom))", width: "min(31rem,calc(100vw - 20px))", maxHeight: "44vh" }); ["jb", "rkb"].forEach(x => $(x).classList.add("hide")); tpDraw(); setInterval(tpDraw, 2000); $("hp").innerHTML = "<b>Müəllim (izləmə)</b>"; $("hs").classList.add("hide"); W.hero.position.set(0, 0, 12); } else hud();
   setTimeout(() => { if (!G.S) return; [0, 2, 3, 4].forEach(i => { if (S.sub[i] >= 1 && !S.parts[i]) givePart(i); }); if (S.sub[1] >= 2 && !S.parts[1]) givePart(1); }, 2500);
   W.flag.target = S.fin ? 1 : 0; W.go = true; updTower(); showFinBtns(); pub(); if (S.fin && !RM) $("solobtn").classList.remove("hide");
   A.ambienceStart(); A.setMood("explore");
@@ -494,7 +511,7 @@ function fcToggle(on) {
 function fcSetup() {
   const row = $("tjf") && $("tjf").parentNode; if (!row || $("tfc")) return;
   const b = document.createElement("button"); b.className = "btn small"; b.id = "tfc"; b.type = "button"; b.textContent = "Sərbəst kamera"; b.onclick = () => fcToggle(!FC.on); row.appendChild(b);
-  const x = document.createElement("button"); x.className = "btn small hide"; x.id = "fcx"; x.type = "button"; x.textContent = "Kameradan çıx"; x.style.cssText = "width:auto;min-width:0;padding:.55rem 1.3rem;position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30"; x.onclick = () => fcToggle(false); document.body.appendChild(x);
+  const x = document.createElement("button"); x.className = "btn small hide"; x.id = "fcx"; x.type = "button"; x.textContent = "Kameradan çıx"; x.style.cssText = "width:auto;min-width:0;padding:.55rem 1.3rem;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:30"; x.onclick = () => fcToggle(false); document.body.appendChild(x);
   $("cv").addEventListener("wheel", e => { if (!FC.on) return; e.preventDefault(); FC.dist = clamp(FC.dist * Math.exp(e.deltaY * .0012), 8, 170); }, { passive: false });
 }
 

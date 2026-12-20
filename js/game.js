@@ -15,7 +15,7 @@ const LS = "lumilagros_20" + (REJIM === "sinaq" ? "_sinaq" : "");
 const TEST = DEV && new URLSearchParams(location.search).has("test");
 const DTMAX = DEV && new URLSearchParams(location.search).has("fast") ? .2 : .05;
 const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-let sc, cam, W, hero = null, NAME = "", CODE = "", CH = 3, TEACH = false, RM = null, PEERS = [], KO = 0, KICK = 0, REJ = 0, WSEEN;
+let sc, cam, W, hero = null, NAME = "", CODE = "", CH = 3, TEACH = false, RM = null, PEERS = [], FR = null, FPEERS = [], KO = 0, KICK = 0, REJ = 0, WSEEN;
 const keys = {}, J = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, L = { id: null, x: 0, y: 0 };
 const TJ = { epoch: 0, phase: 0, ko: 0, kl: "", ka: 0, ws: 0 }, JF = { epoch: 0, on: false, climax: 0, solo: false, frac: 0, ct: 0, tm: 0, cnt: 0, tot: 1 };
 const partsN = () => G.S ? G.S.parts.reduce((a, b) => a + b, 0) : 0;
@@ -54,7 +54,7 @@ const newS = () => ({ parts: [0, 0, 0, 0, 0], sub: [0, 0, 0, 0, 0], pts: 0, wron
 function save() { const S = G.S; if (TEACH || !S) return; try { const o = load(); o[NAME] = { ch: CH, parts: S.parts, sub: S.sub, pts: S.pts, wrong: S.wrong, fin: S.fin, finT: S.finT, rt: S.rt, g1: S.g1, d3: S.d3, log: S.log.slice(-100), code: CODE }; o.__last = { name: NAME, code: CODE, ch: CH }; localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
 G.save = save;
 function hud() { const n = partsN(), S = G.S; $("hp").innerHTML = `<span class="pips">${RN.map((r, k) => `<i class="${S.parts[k] ? "on" : ""}" title="${PN[k]}">${r}</i>`).join("")}</span><b>${n}/5</b>`; $("hs").innerHTML = `${ICON.star}<b>${S.pts}</b> xal`; A.setMusicLevel(n); }
-function pub() { if (!RM || !G.S) return; const S = G.S, Qs = G.Qs; try { const o = { n: NAME, c: CH, p: partsN(), s: S.pts, t: S.rt, f: S.fin ? 1 : 0, ft: S.finT || 0, k: S.k || 0, tr: Qs ? Qs.tries : 0, ks: S.ks || 0, ls: S.ls || 0, sg: S.sg || 0, tch: TEACH ? 1 : 0, v: 2 }; if (TEACH) { o.jf = TJ.epoch; o.jp = TJ.phase; o.ko = TJ.ko; o.kl = TJ.kl; o.ka = TJ.ka; o.ws = TJ.ws; } RM.presence(o).catch(() => {}); } catch (e) {} }
+function pub() { if (!RM || !G.S) return; const S = G.S, Qs = G.Qs; try { const o = { n: NAME, c: CH, p: partsN(), s: S.pts, t: S.rt, f: S.fin ? 1 : 0, ft: S.finT || 0, k: S.k || 0, tr: Qs ? Qs.tries : 0, ks: S.ks || 0, ls: S.ls || 0, sg: S.sg || 0, tch: TEACH ? 1 : 0, v: 2 }; if (TEACH) { o.jf = TJ.epoch; o.jp = TJ.phase; o.ko = TJ.ko; o.kl = TJ.kl; o.ka = TJ.ka; o.ws = TJ.ws; } RM.presence(o).catch(() => {}); if (FR && (TEACH || JF.on)) FR.presence(o).catch(() => {}); } catch (e) {} }
 
 /* ---------- questions ---------- */
 function openStage(i) {
@@ -68,7 +68,7 @@ function solvedAlready(i) { const S = G.S; return i < 5 ? !!(S.parts[i] || S.sub
 function attempt(ok, bad) {
   const Qs = G.Qs, S = G.S;
   if (ok) { if (solvedAlready(Qs.i)) { snd("ok"); msg("Bu sualı artıq həll etmisən — xal təkrar verilmir", "good"); return 1; } const g = Qs.hint ? 6 : Qs.tries > 0 ? 8 : 10; S.pts += g; S.rt = Date.now(); S.log.push({ st: Qs.i, tries: Qs.tries, hint: Qs.hint, pts: g, t: Date.now() }); snd("ok"); A.vib(40); msg(`Düzgündür! +${g} xal`, "good"); hud(); save(); pub(); W.pulse = Math.max(W.pulse, .6); return g; }
-  Qs.tries++; S.wrong++; snd("bad"); A.vib([60, 40, 60]); W.bump = .4; msg(bad + (Qs.tries >= 2 && !Qs.hint ? " Başındakı işıqdan ipucu ala bilərsən." : " Yenidən sına."), "bad"); if (Qs.tries >= 2 && !Qs.hint) $("hintb").classList.remove("hide"); save(); pub(); return 0;
+  Qs.tries++; S.wrong++; snd("bad"); A.vib([60, 40, 60]); W.bump = .4; msg(bad + (Qs.tries >= 2 && !Qs.hint ? " Başındakı işıqdan ipucu ala bilərsən." : " Yenidən sına.") + (solvedAlready(Qs.i) ? "" : " Bu sualın dəyəri indi " + (Qs.hint ? 6 : 8) + " xaldır."), "bad"); if (Qs.tries >= 2 && !Qs.hint) $("hintb").classList.remove("hide"); save(); pub(); return 0;
 }
 function useHint() { const Qs = G.Qs; if (!Qs || Qs.hint || Qs.done) return; Qs.hint = 1; W.pulse = 1; snd("hint"); const t = Qs.hintFn ? Qs.hintFn() : ""; msg(t, "hint"); $("hintb").classList.add("hide"); if (Qs.hintDraw) Qs.hintDraw(); }
 function done(i, delay, after) { G.Qs.done = true; setTimeout(() => { closeQ(); if (after) after(); givePart(i); }, delay); }
@@ -85,11 +85,15 @@ let CONN = 0, RMERR = "";
 function roomUi() { const b = $("rmb"); if (!b) return; if (RM) { const o = PEERS.filter(p => !p.isMe).length; b.innerHTML = `${ICON.people}<b>${o + 1}</b>`; b.classList.remove("warn"); b.title = "Otaq: " + CODE.toUpperCase() + " — " + (o + 1) + " nəfər"; } else { b.innerHTML = `${ICON.people}<b>tək</b>`; b.classList.add("warn"); b.title = "Otağa qoşulmayıb"; } }
 async function connect() {
   if (CONN) return; CONN = 1; RMERR = "";
-  try { RM = await Promise.race([joinRoom(roomCode(CODE)), new Promise((_, x) => setTimeout(() => x("otaq xidməti cavab vermir"), 6000))]); PEERS = RM.peers(); RM.onPeers(c => { PEERS = c.peers; onPeers(); roomUi(); }); pub(); }
+  try { RM = await Promise.race([joinRoom(roomCode(CODE)), new Promise((_, x) => setTimeout(() => x("otaq xidməti cavab vermir"), 6000))]); PEERS = RM.peers(); RM.onPeers(c => { PEERS = c.peers; onPeers(); roomUi(); }); pub(); joinFinal(); }
   catch (e) { RM = null; RMERR = String(e && e.message || e); }
   CONN = 0; $("solo").classList.toggle("hide", !!RM); $("solo").textContent = RM ? "" : "Tək oyun rejimi: digər şagirdlər görünmür. " + RMERR; roomUi();
 }
 setInterval(() => { if (G.S && !RM && !CONN && !KICK) connect(); else roomUi(); }, 8000);
+/* ortaq final meydanı: bütün siniflər finalda bir dünyada görüşür (xallar və yarış hər sinifdə ayrı qalır) */
+async function joinFinal() { if (FR || !RM) return; try { FR = await Promise.race([joinRoom(roomCode("final")), new Promise((_, x) => setTimeout(() => x(0), 6000))]); FPEERS = FR.peers(); FR.onPeers(c => { FPEERS = c.peers; if (W && !KICK) { syncGhosts(); teachSync(); } }); } catch (e) { FR = null; } }
+function allPeers() { if (!FR || !FPEERS.length) return PEERS; const ids = new Set(PEERS.map(p => p.peer)); return PEERS.concat(FPEERS.filter(p => !p.isMe && !ids.has(p.peer) && p.peer !== MY_ID)); }
+function jfPlayers() { const out = players(); if (!FR) return out; const ids = new Set(PEERS.map(p => p.peer)); FPEERS.forEach(p => { const d = p.presence; if (p.isMe || p.peer === MY_ID || ids.has(p.peer) || !d || d.tch || typeof d.n !== "string") return; out.push({ peer: p.peer, n: d.n.slice(0, 16), ls: d.ls ? 1 : 0 }); }); return out; }
 function players() {
   const out = [], S = G.S, Qs = G.Qs; if (S && !TEACH) out.push({ me: 1, peer: "~me", n: NAME, p: partsN(), s: S.pts, t: S.rt, f: S.fin ? 1 : 0, ft: S.finT || 0, k: S.k || 0, tr: Qs ? Qs.tries : 0, ks: S.ks || 0, ls: S.ls || 0 });
   PEERS.forEach(p => { const d = p.presence; if (p.isMe || !d || d.tch || typeof d.n !== "string") return; const pp = Math.min(5, Math.max(0, +d.p || 0)); out.push({ sus: (+d.s || 0) > plausiblePts(d.s, d.p, d.f) || (+d.p || 0) > 5, peer: p.peer, n: d.n.slice(0, 16), p: pp, s: plausiblePts(d.s, d.p, d.f), t: +d.t || 0, f: d.f ? 1 : 0, ft: +d.ft || 0, k: +d.k || 0, tr: +d.tr || 0, ks: +d.ks || 0, ls: d.ls ? 1 : 0 }); });
@@ -108,7 +112,7 @@ function showRank() {
 const GH = {};
 function syncGhosts() {
   if (!W) return; const seen = {}; let cnt = Object.keys(GH).length;
-  PEERS.forEach(p => { const d = p.presence; if (p.isMe || !d || d.tch || typeof d.n !== "string" || !isFinite(d.x) || !isFinite(d.z)) return; const id = p.peer; seen[id] = 1; let q = GH[id]; const c = [0, 1, 2, 3].includes(d.c) ? d.c : 0, nm = d.n.slice(0, 16);
+  allPeers().forEach(p => { const d = p.presence; if (p.isMe || !d || d.tch || typeof d.n !== "string" || !isFinite(d.x) || !isFinite(d.z)) return; const id = p.peer; seen[id] = 1; let q = GH[id]; const c = [0, 1, 2, 3].includes(d.c) ? d.c : 0, nm = d.n.slice(0, 16);
     if (!q || q.c !== c) { if (!q && cnt >= 40) return; if (q) sc.remove(q.ch.root); else cnt++; const ch = new Character(c, { shadows: false }); sc.add(ch.root); q = GH[id] = { ch, c, nm: null, x: +d.x, z: +d.z, y: 0, ry: 0, sg: d.sg || 0, ls: d.ls ? 1 : 0, wvT: d.wv || 0, wave: 0, sp: 0 }; ch.root.position.set(+d.x, H(+d.x, +d.z), +d.z);
       q.far = glowSprite(CHARS[c].lamp, 2.4, .9); q.far.visible = false; sc.add(q.far); q.pool = mkLightPool(CHARS[c].lamp); }
     if (q.nm !== nm) { q.nm = nm; q.ch.addNameTag(nm); }
@@ -135,16 +139,16 @@ function ghostsUpdate(dt, t) {
 function sendPos(t) {
   if (!RM || !G.S || TEACH || !W.go) return; if (t * 1000 - (W.lastSend || 0) < 110) return; const h = W.hero, ins = W.inside;
   const px = ins ? 0 : +h.position.x.toFixed(1), pz = ins ? TW.z + 8 : +h.position.z.toFixed(1), ry = +h.rotation.y.toFixed(2), py = ins ? 0 : +(W.balc ? 5.4 : W.jy).toFixed(1);
-  if (px !== W.sx || pz !== W.sz || ry !== W.sr || py !== W.sy) { W.sx = px; W.sz = pz; W.sr = ry; W.sy = py; W.lastSend = t * 1000; try { RM.presence({ x: px, z: pz, a: ry, y: py }).catch(() => {}); } catch (e) {} }
+  if (px !== W.sx || pz !== W.sz || ry !== W.sr || py !== W.sy) { W.sx = px; W.sz = pz; W.sr = ry; W.sy = py; W.lastSend = t * 1000; try { RM.presence({ x: px, z: pz, a: ry, y: py }).catch(() => {}); if (FR && JF.on && !TEACH) FR.presence({ x: px, z: pz, a: ry, y: py }).catch(() => {}); } catch (e) {} }
 }
 
 /* ---------- signals / light ---------- */
 function sigBeam(x, z, y) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 30, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2a0).multiplyScalar(1.1), transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, (y || 0) + 15, z); sc.add(m); W.sigs.push({ m, t: 0 }); }
 function flyLight(p) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: new THREE.Color(0xffe08a).multiplyScalar(1.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); s.scale.setScalar(2.2); s.renderOrder = 12; sc.add(s); W.fly.push({ s, x: p.x, y: p.y + 2.2, z: p.z, t: 0 }); }
-function doWave(auto) { if (!W || !W.go || TEACH || W.inside || G.Qs) return; W.wv = 4.2; snd("wave"); if (RM) { try { RM.presence({ wv: Date.now() }).catch(() => {}); } catch (e) {} } }
+function doWave(auto) { if (!W || !W.go || TEACH || W.inside || G.Qs) return; W.wv = 4.2; snd("wave"); if (RM) { try { RM.presence({ wv: Date.now() }).catch(() => {}); if (FR && JF.on) FR.presence({ wv: Date.now() }).catch(() => {}); } catch (e) {} } }
 
 /* ---------- teacher ---------- */
-function doKick() { KICK = 1; try { RM && RM.leave(); } catch (e) {} RM = null; PEERS = []; try { syncGhosts(); } catch (e) {} roomUi(); $("kick").classList.remove("hide"); }
+function doKick() { KICK = 1; try { RM && RM.leave(); } catch (e) {} try { FR && FR.leave(); } catch (e) {} RM = null; FR = null; PEERS = []; FPEERS = []; try { syncGhosts(); } catch (e) {} roomUi(); $("kick").classList.remove("hide"); }
 function kickCheck() { if (TEACH || !RM || KICK) return; const me = PEERS.find(p => p.isMe); if (!me) return; for (const p of PEERS) { const d = p.presence; if (p.isMe || !d || !d.tch || !(+d.ko > 0) || +d.ko <= KO) continue; KO = +d.ko; if (Date.now() - KO > 60000 || Date.now() - REJ < 8000) continue; if (d.ka || String(d.kl || "").split(",").includes(me.peer)) { doKick(); return; } } }
 function wsCheck() { if (TEACH || !RM || KICK) return; for (const p of PEERS) { const d = p.presence; if (p.isMe || !d || !d.tch) continue; const w = +d.ws || 0; if (WSEEN === undefined) { WSEEN = w; continue; } if (w > 0 && w !== WSEEN) { WSEEN = w; doWave(1); } } }
 function onPeers() { if (!W) return; kickCheck(); if (KICK) return; wsCheck(); syncGhosts(); updTower(); teachSync(); if (TEACH) tpDraw(); }
@@ -163,7 +167,7 @@ function tpDraw() {
     h += `<tr class="${stuck ? "stuck" : ""}"><td>${esc(p.n)}</td><td>${p.f ? "final" : p.p + "/5"}</td><td>${p.s}</td><td>${where}${p.k ? `, səhv: ${p.tr}${mins ? `, ${mins} dəq` : ""}` : ""}${stuck ? " ⚠" : ""}${p.sus ? " <b class='sus'>şübhəli xal</b>" : ""}</td><td><button class="kx" data-k="${esc(p.peer)}">${KC === p.peer ? "Əminsən?" : "Çıxar"}</button></td></tr>`; });
   $("tb").innerHTML = h + "</tbody></table>" + (Pl.length ? "" : "<p class='sm'>Hələ heç kim qoşulmayıb.</p>") + "<p class='sm'>⚠ — 3+ səhv və ya 3 dəqiqədən çox eyni tapşırıqda. «Şübhəli xal» — göndərilən xal tapılan hissələrdən çoxdur (avtomatik azaldılıb).</p>";
 }
-function teachSync() { let best = null; PEERS.forEach(p => { const d = p.presence; if (p.isMe || !d || !d.tch || !(+d.jf > 0)) return; if (!best || +d.jf > +best.jf) best = d; });
+function teachSync() { let best = null; allPeers().forEach(p => { const d = p.presence; if (p.isMe || !d || !d.tch || !(+d.jf > 0)) return; if (!best || +d.jf > +best.jf) best = d; });
   if (!best || !W) return; const e = +best.jf, ph = +best.jp || 1; if (!JF.seen) { JF.seen = 1; if (Date.now() / 1000 - e > 120) { JF.epoch = e; return; } } if (e !== JF.epoch) { JF.epoch = e; startJoint(false); } if (ph >= 2 && JF.on && !JF.climax) startClimax(); }
 
 /* ---------- tower final ---------- */
@@ -195,8 +199,8 @@ function toBalcony() { if (!G.S.fin) return; W.balc = !W.balc; if (W.balc) { W.h
 
 /* ---------- joint final ---------- */
 function startJoint(local) {
-  if (!G.S || !W || !W.go) return; A.heroicPreload(); JF.on = true; JF.climax = 0; JF.solo = !!local; JF.tm = 0; if (G.Qs) closeQ(); if (W.inside) exitTower(); if (W.balc) toBalcony(); G.S.ls = 0; $("jfb").classList.add("hide"); toast("Hamı meydanda dairə qurur…"); A.setMood("calm");
-  if (!TEACH) { const me = PEERS.find(p => p.isMe), mid = me ? me.peer : "~me", ids = players().map(p => p.peer === "~me" ? mid : p.peer).sort(), i = Math.max(0, ids.indexOf(mid)), n = Math.max(1, ids.length), a = i / n * 6.283, tx = Math.cos(a) * 7.5, tz = -2 + Math.sin(a) * 7.5;
+  if (!G.S || !W || !W.go) return; A.heroicPreload(); JF.on = true; if (FR && !TEACH && !local) { const h = W.hero.position; FR.presence({ x: h.x, z: h.z, a: W.hero.rotation.y, y: 0 }).catch(() => {}); } JF.climax = 0; JF.solo = !!local; JF.tm = 0; if (G.Qs) closeQ(); if (W.inside) exitTower(); if (W.balc) toBalcony(); G.S.ls = 0; $("jfb").classList.add("hide"); toast("Hamı meydanda dairə qurur…"); A.setMood("calm");
+  if (!TEACH) { const me = PEERS.find(p => p.isMe), mid = me ? me.peer : "~me", ids = jfPlayers().map(p => p.peer === "~me" ? mid : p.peer).sort(), i = Math.max(0, ids.indexOf(mid)), n = Math.max(1, ids.length), a = i / n * 6.283, tx = Math.cos(a) * 7.5, tz = -2 + Math.sin(a) * 7.5;
     W.auto = { pts: [[tx, tz]], i: 0, t: 0, done: () => { W.hero.rotation.y = Math.atan2(-tx, -(tz + 2)); if (!G.S.ls && JF.on && !JF.climax) $("jfb").classList.remove("hide"); } }; }
   pub();
 }
@@ -414,7 +418,7 @@ function loop(now) {
   W.fly = W.fly.filter(f => { f.t += dt / 1.8; const k = Math.min(1, f.t), ex = TW.x, ey = 17, ez = TW.z + 6.6; f.s.position.set(f.x + (ex - f.x) * k, f.y + (ey - f.y) * k + Math.sin(k * Math.PI) * 5, f.z + (ez - f.z) * k); f.s.scale.setScalar(2.2 * (1 - k * .4)); if (k >= 1) { sc.remove(f.s); snd("star"); burst(ex, ey, ez, 30, 0xffd27a, 3, .3, 0); return false; } return true; });
   if (W.fall) W.leaves.forEach(l => { if (l.rest) return; l.m.visible = true; if (!l.vy) l.vy = -(.7 + Math.random() * 1.2); l.m.position.y += l.vy * dt; l.m.position.x += Math.sin(t * 2 + l.ph) * .8 * dt; l.m.rotation.x += dt * 1.5; l.m.rotation.z += dt * (1 + l.fx); const gy2 = H(l.m.position.x, l.m.position.z) + .06; if (l.m.position.y < gy2) { l.m.position.y = gy2; l.rest = 1; l.m.rotation.set(-Math.PI / 2, 0, l.ph); } });
   /* tower + joint final + finale fx */
-  const T = W.T; if (JF.on) { JF.ft = (JF.ft || 0) + dt; if (JF.ft > .4) { JF.ft = 0; const Pl = players(); JF.tot = Math.max(1, Pl.length); JF.cnt = Pl.filter(p => p.ls).length; JF.frac = JF.cnt / JF.tot; if (!JF.climax && JF.cnt >= JF.tot && JF.cnt > 0) startClimax(); } }
+  const T = W.T; if (JF.on) { JF.ft = (JF.ft || 0) + dt; if (JF.ft > .4) { JF.ft = 0; const Pl = jfPlayers(); JF.tot = Math.max(1, Pl.length); JF.cnt = Pl.filter(p => p.ls).length; JF.frac = JF.cnt / JF.tot; if (!JF.climax && JF.cnt >= JF.tot && JF.cnt > 0) startClimax(); } }
   const fr = JF.climax ? 1 : JF.frac, sr = JF.on && JF.cnt > 0 ? 1 + fr * 3 : .15, br = JF.on && fr >= .4 ? .6 + fr * 1.5 : .08; T.gs.rotation.y += dt * sr; T.gb.rotation.y -= dt * br;
   if (JF.on && (fr >= .7 || JF.climax)) { JF.tm += dt * (JF.climax ? 260 : 60 * fr); T.setTime(270 + JF.tm); }
   T.win.material.opacity += (((T.winOn) ? 1 : 0) - T.win.material.opacity) * Math.min(1, dt * 2);
@@ -533,7 +537,7 @@ function bindInput() {
   addEventListener("keyup", e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = 0; });
   addEventListener("blur", () => { for (const k in keys) keys[k] = 0; });
   $("lkb").onclick = () => { if (!W) return; if (W.pitch > .3) W.pitch = .12; else { const p = W.hero.position; W.yaw = Math.atan2(p.x - TW.x, p.z - TW.z); W.pitch = .85; } };
-  $("act").onclick = () => { if (W && W.near) W.near.fn(); }; $("jb").onclick = jump; $("wv").onclick = () => doWave();
+  $("act").onclick = () => { if (W && W.near) W.near.fn(); }; $("jb").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); jump(); }); $("jb").onkeydown = e => { if (e.key === "Enter" || e.key === " ") jump(); }; $("wv").onclick = () => doWave();
   $("tws").onclick = () => { TJ.ws = Date.now(); pub(); toast("Hamı ekrana dönüb salam verir"); }; $("qc").onclick = closeQ; $("hintb").onclick = useHint; $("mm").onclick = () => $("mm").classList.toggle("big");
   $("rkb").onclick = showRank; $("rkx").onclick = () => $("rk").classList.add("hide");
   const muteUi = () => { $("mute").classList.toggle("off", A.isMuted()); $("mute").setAttribute("aria-pressed", A.isMuted() ? "true" : "false"); $("sndq").textContent = A.isMuted() ? "Səsi aç" : "Səsi bağla"; }; muteUi();

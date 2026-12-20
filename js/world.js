@@ -440,8 +440,9 @@ function buildTower(sc, W) {
   T.spireGlow = glowSprite(0xc08aff, 20, .28); T.spireGlow.position.y = 30; g.add(T.spireGlow);
   T.spireLight = W.addLightSrc(TW.x, 30, TW.z, 0xc08aff, 12, 40);
   // door
-  const door = B(new THREE.BoxGeometry(2.8, 4, .5), new THREE.MeshStandardMaterial({ color: 0x2a1a50, emissive: 0x7a4cff, emissiveIntensity: .7 }), 0, 2, 5.95, g);
-  const arch = B(new THREE.TorusGeometry(1.6, .22, 8, 20, Math.PI), gold, 0, 4, 6.05, g); B(new THREE.BoxGeometry(.3, 4, .4), gold, -1.6, 2, 6.05, g); B(new THREE.BoxGeometry(.3, 4, .4), gold, 1.6, 2, 6.05, g);
+  /* qapı divardan bayıra çıxarılıb (əvvəl divarın içində qalırdı, yalnız çərçivə görünürdü) */
+  const door = B(new THREE.BoxGeometry(2.9, 4.6, .4), new THREE.MeshStandardMaterial({ color: 0x3a2470, emissive: 0x8a5cff, emissiveIntensity: 1.05 }), 0, 3.1, 6.45, g);
+  const arch = B(new THREE.TorusGeometry(1.6, .22, 8, 20, Math.PI), gold, 0, 5.4, 6.6, g); B(new THREE.BoxGeometry(.3, 4.6, .4), gold, -1.6, 3.1, 6.6, g); B(new THREE.BoxGeometry(.3, 4.6, .4), gold, 1.6, 3.1, 6.6, g);
   T.door = door; glowDecal(0, 0, 7.5, 3.2, 0x7a4cff, .45, g);
   // clock face
   W.shadowy(B(new THREE.CylinderGeometry(3.75, 3.75, .8, 48), stone, 0, 17, 5.55, g)).rotation.x = Math.PI / 2;

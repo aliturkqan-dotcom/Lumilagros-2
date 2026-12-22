@@ -576,6 +576,7 @@ function toSelect() {
   CH = UI_ORDER[SEL]; renderSelect(); document.body.classList.add("selecting"); $("select").classList.remove("hide"); A.setMood("explore");
   if (isTeacherLink()) $("tgo").classList.remove("hide");
   if (REJIM === "sinaq") $("modebadge").classList.remove("hide");
+  else { const mb = $("modebadge"); mb.textContent = "YARIŞ"; mb.style.background = "#F6B93B"; mb.style.fontSize = "1rem"; mb.style.letterSpacing = ".12em"; mb.style.textAlign = "center"; mb.classList.remove("hide"); }
 }
 
 /* ---------- boot ---------- */

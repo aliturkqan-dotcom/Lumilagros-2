@@ -109,4 +109,5 @@ $("snd").onclick = () => { SOUND = !SOUND; $("snd").textContent = SOUND ? "Səs:
 $("full").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 let rt = 0; $("reset").onclick = () => { if (!rt) { $("reset").textContent = "Əminsən? Yenə bas"; rt = setTimeout(() => { rt = 0; $("reset").textContent = "Nəticələri sıfırla"; }, 4000); return; } clearTimeout(rt); rt = 0; MEM = { teams: {}, events: [] }; TEAMS.forEach(t => MEM.teams[t] = { players: {} }); saveMem(); $("reset").textContent = "Nəticələri sıfırla"; location.reload(); };
 if (REJIM === "sinaq") { const sb = document.querySelector(".sub"); sb.textContent = "Sınaq rejimi — nəticələr əsas yarışa düşmür"; sb.style.color = "#9dffc8"; }
+else { const sb = document.querySelector(".sub"); sb.textContent = "YARIŞ — canlı nəticələr"; sb.style.color = "#F6B93B"; sb.style.fontWeight = "800"; sb.style.letterSpacing = ".08em"; }
 if (DEV && qs.has("test")) window.__EK = { MEM, render: () => { dirty = true; render(); } };

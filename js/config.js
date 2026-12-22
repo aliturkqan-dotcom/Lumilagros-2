@@ -3,7 +3,7 @@
      "sinaq" → otaqlar "sinaq-8a", "sinaq-8b", "sinaq-8c" (əsas yarışa qarışmır)
      "yaris" → əsas yarış otaqları "8a", "8b", "8c"
    Əsl yarış günü yalnız bu sətri "yaris" edin. */
-export const REJIM = "sinaq";
+export const REJIM = "yaris";
 export const TEAMS = ["8a", "8b", "8c"];
 export const roomCode = c => (REJIM === "sinaq" ? "sinaq-" : "") + c;
 /* Müəllim PIN-i burada açıq yazılmır — yalnız SHA-256 izi saxlanılır. */

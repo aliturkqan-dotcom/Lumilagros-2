@@ -21,6 +21,7 @@ const saveMem = () => { try { localStorage.setItem(KEY, JSON.stringify(MEM)); } 
 const peerInfo = {}; // peer id → {k (last stage), p, f, key}
 const LIVE = {}, JFS = {};
 let SOUND = false, AC = null, dirty = true;
+let FROZEN = null; // yarış vaxtı bitəndə nəticələr burada dondurulur
 
 /* background dial with Roman numerals (echo of the poster clock) */
 (() => { let s = '<circle r="96" fill="none" stroke="#f0c463" stroke-width="1.5"/><circle r="80" fill="none" stroke="#f0c463" stroke-width=".6"/>';
@@ -82,7 +83,7 @@ function crystalSVG(prog, col, id) {
 }
 function render() {
   if (!dirty) return; dirty = false;
-  const S = TEAMS.map(teamStats), order = [...S].sort((a, b) => b.pts - a.pts || b.parts - a.parts || b.fin - a.fin), rk = {};
+  const S = FROZEN || TEAMS.map(teamStats), order = [...S].sort((a, b) => b.pts - a.pts || b.parts - a.parts || b.fin - a.fin), rk = {};
   order.forEach((s, i) => { const prev = order[i - 1]; rk[s.team] = !(s.pts || s.parts) ? 0 : (prev && prev.pts === s.pts && prev.parts === s.parts ? rk[prev.team] : i + 1); });
   $("teams").innerHTML = S.map((s, i) => { const col = COL[i % COL.length], r = rk[s.team];
     const top = [...s.pl].sort((a, b) => (b.f - a.f) || b.p - a.p || b.s - a.s).slice(0, 6);
@@ -100,7 +101,7 @@ function render() {
   if (jf.length) { const ls = jf.reduce((a, x) => a + x.ls, 0), n = TEAMS.reduce((a, t) => a + Object.values(MEM.teams[t].players).filter(p => p.on).length, 0); $("jf").textContent = `Birgə final: işıqlar saata uçur — ${ls} / ${Math.max(n, ls)}`; $("jf").classList.remove("hide"); } else $("jf").classList.add("hide");
 }
 /* live clock + connection */
-setInterval(() => { const d = new Date(); $("clock").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); render(); }, 1000);
+setInterval(() => { if (!tTick()) { const d = new Date(); $("clock").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); } render(); }, 1000);
 setInterval(() => { dirty = true; }, 15000);
 const setLive = () => { const ok = TEAMS.every(t => LIVE[t] === true), bad = TEAMS.some(t => LIVE[t] === false); const el = $("live"); el.className = "live " + (ok ? "on" : bad ? "off" : ""); el.querySelector("span").textContent = ok ? "Canlı" : bad ? "Bağlantı yoxdur — yenidən cəhd edilir" : "Qoşulur…"; };
 TEAMS.forEach(t => { watchRoom(roomCode(t), (st, now, err) => { LIVE[t] = !err; setLive(); if (!err) ingest(t, st, now); }); });
@@ -111,3 +112,47 @@ let rt = 0; $("reset").onclick = () => { if (!rt) { $("reset").textContent = "Ə
 if (REJIM === "sinaq") { const sb = document.querySelector(".sub"); sb.textContent = "Sınaq rejimi — nəticələr əsas yarışa düşmür"; sb.style.color = "#9dffc8"; }
 else { const sb = document.querySelector(".sub"); sb.textContent = "YARIŞ — canlı nəticələr"; sb.style.color = "#F6B93B"; sb.style.fontWeight = "800"; sb.style.letterSpacing = ".08em"; }
 if (DEV && qs.has("test")) window.__EK = { MEM, render: () => { dirty = true; render(); } };
+
+/* ---------- yarış taymeri (standart 15 dəqiqə; dəyişmək üçün: ekran.html?dk=10) ---------- */
+const TKEY = KEY + "_taymer", TDUR = Math.max(1, Math.min(90, +qs.get("dk") || 15)) * 60000;
+let TM = null; try { TM = JSON.parse(localStorage.getItem(TKEY)) || null; } catch (e) { TM = null; }
+const saveTM = () => { try { TM ? localStorage.setItem(TKEY, JSON.stringify(TM)) : localStorage.removeItem(TKEY); } catch (e) {} };
+const tb = document.createElement("button"); $("reset").before(tb);
+const ov = document.createElement("div"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Yarışın nəticəsi");
+ov.style.cssText = "position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;background:radial-gradient(ellipse at 50% 40%,rgba(60,30,120,.96),rgba(10,5,30,.98));color:#fff;text-align:center;cursor:pointer;font-family:Cinzel,serif";
+document.body.appendChild(ov);
+const style = document.createElement("style"); style.textContent = "@keyframes tpulse{50%{opacity:.45}}@keyframes tpop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}"; document.head.appendChild(style);
+function tLabel() { tb.textContent = !TM ? "⏱ Yarışı başlat (" + TDUR / 60000 + " dəq)" : TM.frozen ? "Nəticəni göstər" : "Taymeri dayandır"; }
+function showResult() {
+  const S = FROZEN, order = [...S].sort((a, b) => b.pts - a.pts || b.parts - a.parts || b.fin - a.fin);
+  const w = order[0], tie = order[1] && order[1].pts === w.pts && order[1].parts === w.parts;
+  const col = t => COL[TEAMS.indexOf(t) % COL.length];
+  ov.innerHTML = `<p style="font-size:4vh;letter-spacing:.3em;color:#f0c463">YARIŞ BİTDİ!</p>` +
+    (w.pts || w.parts ? (tie ? `<p style="font-size:9vh;font-weight:800;animation:tpop 1s">Bərabərlik!</p>`
+      : `<p style="font-size:3.4vh;opacity:.85">Qalib komanda</p><p style="font-size:15vh;line-height:1;font-weight:800;color:${col(w.team)};text-shadow:0 0 6vh ${col(w.team)};animation:tpop 1.1s cubic-bezier(.2,1.5,.4,1)">${esc(w.team.toUpperCase())}</p>`)
+      : `<p style="font-size:6vh">Hələ xal yoxdur</p>`) +
+    `<div style="display:flex;gap:5vw;margin-top:1vh">${order.map((s, i) => `<div style="font-size:3.6vh"><b style="color:${col(s.team)};font-size:5vh">${i + 1}. ${esc(s.team.toUpperCase())}</b><br>${s.pts.toLocaleString("az")} xal · ${s.parts} hissə</div>`).join("")}</div>` +
+    `<p style="font-size:1.8vh;opacity:.5;margin-top:1.5vh;font-family:sans-serif">Bağlamaq üçün ekrana klikləyin</p>`;
+  ov.style.display = "flex";
+}
+ov.onclick = () => { ov.style.display = "none"; };
+function tEnd() { FROZEN = TEAMS.map(teamStats); TM.frozen = FROZEN; saveTM(); dirty = true; render(); tLabel(); const c = $("clock"); c.style.animation = ""; c.style.color = ""; c.textContent = "BİTDİ"; const old = SOUND; SOUND = true; chime(true); setTimeout(() => chime(true), 700); SOUND = old; showResult(); }
+function tTick() {
+  if (!TM) return false; const c = $("clock");
+  if (TM.frozen) { c.textContent = "BİTDİ"; return true; }
+  const left = TM.start + TDUR - Date.now();
+  if (left <= 0) { tEnd(); return true; }
+  const sec = Math.ceil(left / 1000); c.textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+  c.style.color = sec <= 60 ? "#ff6f6f" : ""; c.style.animation = sec <= 60 ? "tpulse 1s infinite" : "";
+  return true;
+}
+let tconf = 0;
+tb.onclick = () => {
+  if (!TM) { TM = { start: Date.now() }; saveTM(); tLabel(); tTick(); { const o = SOUND; SOUND = true; chime(true); SOUND = o; } return; }
+  if (TM.frozen) { showResult(); return; }
+  if (!tconf) { tb.textContent = "Əminsən? Yenə bas"; tconf = setTimeout(() => { tconf = 0; tLabel(); }, 4000); return; }
+  clearTimeout(tconf); tconf = 0; TM = null; saveTM(); FROZEN = null; dirty = true; tLabel(); const c = $("clock"); c.style.animation = ""; c.style.color = "";
+};
+$("reset").addEventListener("click", () => { if ($("reset").textContent === "Nəticələri sıfırla") { TM = null; FROZEN = null; saveTM(); tLabel(); const c = $("clock"); c.style.animation = ""; c.style.color = ""; } });
+if (TM && TM.frozen) FROZEN = TM.frozen;
+tLabel(); tTick(); dirty = true; render();

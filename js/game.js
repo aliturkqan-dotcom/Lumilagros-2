@@ -480,6 +480,7 @@ function start() {
 }
 function jump() { if (W && W.go && !G.Qs && !W.balc && !W.inside && W.jy < .02 && hero) { W.vy = 7.5; snd("jump"); } }
 async function begin(teacher) {
+  if (!document.querySelector(".team.on")) { toast("Əvvəlcə sinfini seç: 8A, 8B və ya 8C"); return; }
   A.init(); A.musicStart(); try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
   TEACH = !!teacher; NAME = teacher ? "Müəllim" : ($("nm").value.trim() || "Oyunçu").slice(0, 16);
   const raw = (document.querySelector(".team.on") ? document.querySelector(".team.on").dataset.code : $("rc").value) || ""; CODE = raw.toLowerCase().replace(/[^a-z0-9-]/g, "") || "sinif";
@@ -573,6 +574,7 @@ function toSelect() {
   showSelectHeroes(true); selHeroes.forEach(c => c.lampOn = 1);
   const last = load().__last; if (last) { if (last.name) $("nm").value = last.name; if (typeof last.ch === "number") SEL = Math.max(0, UI_ORDER.indexOf(last.ch)); if (last.code) { const tb = document.querySelector(`.team[data-code="${last.code}"]`); if (tb) { document.querySelectorAll(".team").forEach(x => x.classList.toggle("on", x === tb)); } else { document.querySelectorAll(".team").forEach(x => x.classList.remove("on")); $("rc").value = last.code.toUpperCase(); } } }
   { const sn = new URLSearchParams(location.search).get("sinif"); if (sn) { const code = sn.toLowerCase().replace(/[^a-z0-9-]/g, ""); const tb = document.querySelector(`.team[data-code="${code}"]`); document.querySelectorAll(".team").forEach(x => x.classList.toggle("on", x === tb)); if (!tb) $("rc").value = sn.toUpperCase(); } }
+  { $("rc").style.display = "none"; $("rc").value = ""; if (!new URLSearchParams(location.search).get("sinif") && !(load().__last || {}).code) document.querySelectorAll(".team").forEach(x => x.classList.remove("on")); }
   CH = UI_ORDER[SEL]; renderSelect(); document.body.classList.add("selecting"); $("select").classList.remove("hide"); A.setMood("explore");
   if (isTeacherLink()) $("tgo").classList.remove("hide");
   if (REJIM === "sinaq") $("modebadge").classList.remove("hide");

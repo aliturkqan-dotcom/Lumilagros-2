@@ -11,7 +11,7 @@ export const TEACHER_SALT = "lumilagros-2|";
 export const TEACHER_HASH = "ca290d1597f3ca630031f0e881bca1bfa7cfa9df313b1bedf244bbc15859f31d";
 /* Bir şagirdin ala biləcəyi maksimum xal: 5 hissə × 10 + final 10 */
 export const MAX_PTS = 60;
-export const plausiblePts = (s, p, f) => Math.max(0, Math.min(+s || 0, 10 * Math.min(5, +p || 0) + (f ? 10 : 0)));
+export const plausiblePts = (s, p, f, b) => Math.max(0, Math.min(+s || 0, 10 * Math.min(5, +p || 0) + (f ? 10 + 5 * Math.min(300, Math.max(0, Math.floor(+b || 0))) : 0)));
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 export const DEV = LOCAL; // sınaq qarmaqları və ?db= yalnız lokal kompüterdə işləyir
 export async function checkPin(pin) {

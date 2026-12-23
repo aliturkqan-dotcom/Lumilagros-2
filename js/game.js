@@ -51,10 +51,10 @@ function stepParticles(dt) {
 /* ---------- state / save ---------- */
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
 const newS = () => ({ parts: [0, 0, 0, 0, 0], sub: [0, 0, 0, 0, 0], pts: 0, wrong: 0, fin: 0, finT: 0, rt: Date.now(), g1: R(0, 2), d3: 0, q5: null, log: [], k: 0, ks: 0, ls: 0, sg: 0 });
-function save() { const S = G.S; if (TEACH || !S) return; try { const o = load(); o[NAME] = { ch: CH, parts: S.parts, sub: S.sub, pts: S.pts, wrong: S.wrong, fin: S.fin, finT: S.finT, rt: S.rt, g1: S.g1, d3: S.d3, log: S.log.slice(-100), code: CODE }; o.__last = { name: NAME, code: CODE, ch: CH }; localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
+function save() { const S = G.S; if (TEACH || !S) return; try { const o = load(); o[NAME] = { bq: S.bq || 0, ch: CH, parts: S.parts, sub: S.sub, pts: S.pts, wrong: S.wrong, fin: S.fin, finT: S.finT, rt: S.rt, g1: S.g1, d3: S.d3, log: S.log.slice(-100), code: CODE }; o.__last = { name: NAME, code: CODE, ch: CH }; localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
 G.save = save;
 function hud() { const n = partsN(), S = G.S; $("hp").innerHTML = `<span class="pips">${RN.map((r, k) => `<i class="${S.parts[k] ? "on" : ""}" title="${PN[k]}">${r}</i>`).join("")}</span><b>${n}/5</b>`; $("hs").innerHTML = `${ICON.star}<b>${S.pts}</b> xal`; A.setMusicLevel(n); }
-function pub() { if (!RM || !G.S) return; const S = G.S, Qs = G.Qs; try { const o = { n: NAME, c: CH, p: partsN(), s: S.pts, t: S.rt, f: S.fin ? 1 : 0, ft: S.finT || 0, k: S.k || 0, tr: Qs ? Qs.tries : 0, ks: S.ks || 0, ls: S.ls || 0, sg: S.sg || 0, tch: TEACH ? 1 : 0, v: 2 }; if (TEACH) { o.jf = TJ.epoch; o.jp = TJ.phase; o.ko = TJ.ko; o.kl = TJ.kl; o.ka = TJ.ka; o.ws = TJ.ws; } RM.presence(o).catch(() => {}); if (FR && (TEACH || JF.on)) FR.presence(o).catch(() => {}); } catch (e) {} }
+function pub() { if (!RM || !G.S) return; const S = G.S, Qs = G.Qs; try { const o = { n: NAME, c: CH, p: partsN(), s: S.pts, t: S.rt, f: S.fin ? 1 : 0, ft: S.finT || 0, k: S.k || 0, tr: Qs ? Qs.tries : 0, ks: S.ks || 0, ls: S.ls || 0, sg: S.sg || 0, tch: TEACH ? 1 : 0, v: 2, b: S.bq || 0 }; if (TEACH) { o.jf = TJ.epoch; o.jp = TJ.phase; o.ko = TJ.ko; o.kl = TJ.kl; o.ka = TJ.ka; o.ws = TJ.ws; } RM.presence(o).catch(() => {}); if (FR && (TEACH || JF.on)) FR.presence(o).catch(() => {}); } catch (e) {} }
 
 /* ---------- questions ---------- */
 function openStage(i) {
@@ -96,7 +96,7 @@ function allPeers() { if (!FR || !FPEERS.length) return PEERS; const ids = new S
 function jfPlayers() { const out = players(); if (!FR) return out; const ids = new Set(PEERS.map(p => p.peer)); FPEERS.forEach(p => { const d = p.presence; if (p.isMe || p.peer === MY_ID || ids.has(p.peer) || !d || d.tch || typeof d.n !== "string") return; out.push({ peer: p.peer, n: d.n.slice(0, 16), ls: d.ls ? 1 : 0 }); }); return out; }
 function players() {
   const out = [], S = G.S, Qs = G.Qs; if (S && !TEACH) out.push({ me: 1, peer: "~me", n: NAME, p: partsN(), s: S.pts, t: S.rt, f: S.fin ? 1 : 0, ft: S.finT || 0, k: S.k || 0, tr: Qs ? Qs.tries : 0, ks: S.ks || 0, ls: S.ls || 0 });
-  PEERS.forEach(p => { const d = p.presence; if (p.isMe || !d || d.tch || typeof d.n !== "string") return; const pp = Math.min(5, Math.max(0, +d.p || 0)); out.push({ sus: (+d.s || 0) > plausiblePts(d.s, d.p, d.f) || (+d.p || 0) > 5, peer: p.peer, n: d.n.slice(0, 16), p: pp, s: plausiblePts(d.s, d.p, d.f), t: +d.t || 0, f: d.f ? 1 : 0, ft: +d.ft || 0, k: +d.k || 0, tr: +d.tr || 0, ks: +d.ks || 0, ls: d.ls ? 1 : 0 }); });
+  PEERS.forEach(p => { const d = p.presence; if (p.isMe || !d || d.tch || typeof d.n !== "string") return; const pp = Math.min(5, Math.max(0, +d.p || 0)); out.push({ sus: (+d.s || 0) > plausiblePts(d.s, d.p, d.f, d.b) || (+d.p || 0) > 5, peer: p.peer, n: d.n.slice(0, 16), p: pp, s: plausiblePts(d.s, d.p, d.f, d.b), t: +d.t || 0, f: d.f ? 1 : 0, ft: +d.ft || 0, k: +d.k || 0, tr: +d.tr || 0, ks: +d.ks || 0, ls: d.ls ? 1 : 0 }); });
   return out;
 }
 const rkv = a => a.f ? 6 : a.p, ranked = () => players().sort((a, b) => rkv(b) - rkv(a) || b.s - a.s || a.t - b.t);
@@ -463,7 +463,7 @@ function loop(now) {
 /* ---------- start ---------- */
 function start() {
   const o = load()[NAME]; G.S = newS(); const S = G.S; let resumed = false; WSEEN = undefined;
-  if (o && !TEACH) { S.parts = o.parts || S.parts; S.sub = o.sub || S.sub; S.pts = o.pts || 0; S.wrong = o.wrong || 0; S.fin = o.fin || 0; S.finT = o.finT || 0; S.rt = o.rt || Date.now(); S.g1 = o.g1 === undefined ? S.g1 : o.g1; S.d3 = o.d3 || 0; S.log = o.log || []; resumed = !!(partsN() || S.pts); }
+  if (o && !TEACH) { S.parts = o.parts || S.parts; S.sub = o.sub || S.sub; S.pts = o.pts || 0; S.wrong = o.wrong || 0; S.fin = o.fin || 0; S.finT = o.finT || 0; S.rt = o.rt || Date.now(); S.g1 = o.g1 === undefined ? S.g1 : o.g1; S.d3 = o.d3 || 0; S.log = o.log || []; S.bq = o.bq || 0; resumed = !!(partsN() || S.pts); }
   S.parts.forEach((p, i) => { if (p && !(S.sub[i] >= 1)) S.sub[i] = i === 1 ? 2 : 1; }); setupGate1(); restoreStages();
   // the chosen hero becomes the player; the others leave the stage
   const k = UI_ORDER.indexOf(CH); selHeroes.forEach((c, j) => { if (j !== k || TEACH) sc.remove(c.root); });
@@ -480,7 +480,7 @@ function start() {
 }
 function jump() { if (W && W.go && !G.Qs && !W.balc && !W.inside && W.jy < .02 && hero) { W.vy = 7.5; snd("jump"); } }
 async function begin(teacher) {
-  if (!document.querySelector(".team.on")) { toast("Əvvəlcə sinfini seç: 8A, 8B və ya 8C"); return; }
+  if (!document.querySelector(".team.on") && !$("rc").value.trim()) { toast("Əvvəlcə sinfini seç: 8A, 8B və ya 8C"); return; }
   A.init(); A.musicStart(); try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
   TEACH = !!teacher; NAME = teacher ? "Müəllim" : ($("nm").value.trim() || "Oyunçu").slice(0, 16);
   const raw = (document.querySelector(".team.on") ? document.querySelector(".team.on").dataset.code : $("rc").value) || ""; CODE = raw.toLowerCase().replace(/[^a-z0-9-]/g, "") || "sinif";
@@ -574,7 +574,7 @@ function toSelect() {
   showSelectHeroes(true); selHeroes.forEach(c => c.lampOn = 1);
   const last = load().__last; if (last) { if (last.name) $("nm").value = last.name; if (typeof last.ch === "number") SEL = Math.max(0, UI_ORDER.indexOf(last.ch)); if (last.code) { const tb = document.querySelector(`.team[data-code="${last.code}"]`); if (tb) { document.querySelectorAll(".team").forEach(x => x.classList.toggle("on", x === tb)); } else { document.querySelectorAll(".team").forEach(x => x.classList.remove("on")); $("rc").value = last.code.toUpperCase(); } } }
   { const sn = new URLSearchParams(location.search).get("sinif"); if (sn) { const code = sn.toLowerCase().replace(/[^a-z0-9-]/g, ""); const tb = document.querySelector(`.team[data-code="${code}"]`); document.querySelectorAll(".team").forEach(x => x.classList.toggle("on", x === tb)); if (!tb) $("rc").value = sn.toUpperCase(); } }
-  { $("rc").style.display = "none"; $("rc").value = ""; if (!new URLSearchParams(location.search).get("sinif") && !(load().__last || {}).code) document.querySelectorAll(".team").forEach(x => x.classList.remove("on")); }
+  { const sn2 = new URLSearchParams(location.search).get("sinif"), cx = sn2 ? sn2.toLowerCase().replace(/[^a-z0-9-]/g, "") : ""; const other = cx && !document.querySelector(`.team[data-code="${cx}"]`); $("rc").style.display = "none"; if (other) { $("rc").value = sn2.toUpperCase(); document.querySelectorAll(".team").forEach(x => { x.classList.remove("on"); x.style.display = "none"; }); const lb = document.createElement("div"); lb.textContent = "Otaq: " + sn2.toLocaleUpperCase("az"); lb.style.cssText = "font-size:1.3rem;font-weight:800;color:#F6B93B;text-align:center;margin:6px 0"; $("rc").after(lb); } else $("rc").value = ""; if (!new URLSearchParams(location.search).get("sinif") && !(load().__last || {}).code) document.querySelectorAll(".team").forEach(x => x.classList.remove("on")); }
   CH = UI_ORDER[SEL]; renderSelect(); document.body.classList.add("selecting"); $("select").classList.remove("hide"); A.setMood("explore");
   if (isTeacherLink()) $("tgo").classList.remove("hide");
   if (REJIM === "sinaq") $("modebadge").classList.remove("hide");
@@ -582,9 +582,167 @@ function toSelect() {
 }
 
 /* ---------- boot ---------- */
+/* ================= BONUS SUALLAR (finaldan sonra, hər düz cavab +5 xal, səhvdən sonra 15 san gözləmə) ================= */
+const BQ = (() => {
+// LUMİLAGROS — bonus suallar (kvadrat köklər, orta çətinlik)
+// Hər çağırışda yeni rəqəmlərlə sual qaytarır: { t: mətn, a: düz cavab, o: [3 variant], h: qısa izah }
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = arr => arr[R(0, arr.length - 1)];
+const mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const rad = (k, m) => (k === 1 ? "" : k) + "√" + m;          // 3√2
+const FREE = [2, 3, 5, 6, 7];                                 // kvadratsız əsaslar
+
+function opts(a, wr) { const o = [a]; for (const w of wr) if (w !== a && !o.includes(w) && o.length < 3) o.push(w); return mix(o); }
+
+const KOK = [
+  // 1. Kökaltından vuruq çıxarmaq: √72 = 6√2
+  () => { const m = P(FREE), k = R(2, 7), n = k * k * m;
+    return { t: `√${n} ifadəsini sadələşdir.`, a: rad(k, m), o: opts(rad(k, m), [rad(k + 1, m), rad(m, k * k), rad(k, m + 1), rad(k - 1 || 3, m)]), h: `${n} = ${k * k}·${m}, √${k * k} = ${k}` }; },
+  // 2. Oxşar köklərin toplanması: √50 + √18 = 8√2
+  () => { const m = P([2, 3, 5]); let a = R(2, 5), b = R(2, 5); if (a === b) b++; const s = a + b;
+    return { t: `√${a * a * m} + √${b * b * m} = ?`, a: rad(s, m), o: opts(rad(s, m), [`√${(a * a + b * b) * m}`, rad(a * b, m), rad(s, 2 * m), rad(s + 1, m)]), h: `√${a * a * m} = ${rad(a, m)}, √${b * b * m} = ${rad(b, m)}` }; },
+  // 3. Oxşar köklərin çıxılması: 3√12 − √27 = 3√3
+  () => { const m = P([2, 3, 5]); const a = R(2, 4), c = R(2, 3), b = R(1, a * c - 1); const res = a * c - b;
+    return { t: `${c}·√${a * a * m} − √${b * b * m} = ?`, a: rad(res, m), o: opts(rad(res, m), [rad(c * a + b, m), rad(res, 2 * m), `√${c * a * a * m - b * b * m}`, rad(res + 1, m)]), h: `${c}·√${a * a * m} = ${rad(c * a, m)}, √${b * b * m} = ${rad(b, m)}` }; },
+  // 4. Məxrəcdə kökdən qurtarmaq: 6/√3 = 2√3
+  () => { const m = P([2, 3, 5, 6, 7]), k = R(1, 4), num = k * m;
+    return { t: `${num} / √${m} = ?`, a: rad(k, m), o: opts(rad(k, m), [rad(num, m), `${k}`, rad(k * 2, m), `${num}√${m * 2}`]), h: `Surəti və məxrəci √${m}-ə vur: ${num}√${m} / ${m}` }; },
+  // 5. Kvadratlar fərqi: (√7 − 2)(√7 + 2) = 3
+  () => { const b = R(1, 4); const a = b * b + R(1, 9); const v = a - b * b;
+    return { t: `(√${a} − ${b})·(√${a} + ${b}) = ?`, a: `${v}`, o: opts(`${v}`, [`${a + b * b}`, `${a - b}`, `${v + 1}`, `√${v}`]), h: `(x − y)(x + y) = x² − y² = ${a} − ${b * b}` }; },
+  // 6. Cəmin kvadratı: (√5 + 1)² = 6 + 2√5
+  () => { const a = P([2, 3, 5, 6, 7, 10, 11]), b = R(1, 3); const c = a + b * b, d = 2 * b;
+    return { t: `(√${a} + ${b})² = ?`, a: `${c} + ${d}√${a}`, o: opts(`${c} + ${d}√${a}`, [`${c}`, `${a + b * b} + ${rad(b, a)}`, `${a + b}`, `${c} + √${a}`]), h: `(x + y)² = x² + 2xy + y²` }; },
+  // 7. Sadə tənlik: √(x + 7) = 5, x = 18
+  () => { const m = R(3, 9), k = R(2, Math.min(15, m * m - 1)) * P([1, -1]); const x = m * m - k; const N = v => (v < 0 ? "−" + -v : "" + v);
+    return { t: `√(x ${k > 0 ? "+ " + k : "− " + -k}) = ${m}. x = ?`, a: N(x), o: opts(N(x), [N(m * m + k), N(m - k), N(x + 1), N(m * m)]), h: `Hər iki tərəfi kvadrata yüksəlt: x ${k > 0 ? "+ " + k : "− " + -k} = ${m * m}` }; },
+  // 8. Müqayisə: 3√5 və 2√11 — hansı böyükdür?
+  () => { let p, q, r, s, tries = 0; do { p = R(2, 5); q = R(2, 11); r = R(2, 5); s = R(2, 11); tries++; } while ((p === r || p * p * q === r * r * s || Math.abs(p * p * q - r * r * s) > 12) && tries < 500);
+    const A = rad(p, q), B = rad(r, s), big = p * p * q > r * r * s ? A : B;
+    return { t: `Hansı ədəd böyükdür: ${A} yoxsa ${B}?`, a: big, o: mix([A, B, "Bərabərdirlər"]), h: `Hər birini kökün altına sal: ${A} = √${p * p * q}, ${B} = √${r * r * s}` }; },
+  // 9. Kök hansı tam ədədlər arasındadır: √90 → 9 və 10
+  () => { const n = R(4, 14), x = n * n + R(1, 2 * n); return { t: `√${x} hansı iki ardıcıl tam ədəd arasındadır?`, a: `${n} və ${n + 1}`, o: opts(`${n} və ${n + 1}`, [`${n - 1} və ${n}`, `${n + 1} və ${n + 2}`]), h: `${n}² = ${n * n}, ${n + 1}² = ${(n + 1) * (n + 1)}` }; },
+  // 10. Pifaqor, cavab kökla: katetlər 2 və 4 → 2√5
+  () => { let a, b, c2, k, m; do { a = R(1, 6); b = R(a + 1, 8); c2 = a * a + b * b; k = 1; for (let d = 2; d * d <= c2; d++) if (c2 % (d * d) === 0) k = d; m = c2 / (k * k); } while (m === 1);
+    return { t: `Düzbucaqlı üçbucağın katetləri ${a} və ${b}-dir. Hipotenuz neçədir?`, a: rad(k, m), o: opts(rad(k, m), [`${a + b}`, `√${a + b}`, rad(k + 1, m), `√${c2 + 1}`]), h: `c = √(${a}² + ${b}²) = √${c2}` }; },
+  // 11. Onluq kəsrlər: √0,16 + √0,09 = 0,7
+  () => { const a = R(1, 9), b = R(1, 9); const f = v => "0," + String(v * v).padStart(2, "0"); const s = (a + b) / 10; const fmt = v => String(Math.round(v * 100) / 100).replace(".", ",");
+    return { t: `√${f(a)} + √${f(b)} = ?`, a: fmt(s), o: opts(fmt(s), [fmt((a + b) / 100), fmt(Math.sqrt((a * a + b * b)) / 10).length < 6 ? fmt(Math.round(Math.sqrt(a * a + b * b)) / 10) : fmt(s + 0.1), fmt(s * 10), fmt(s + 0.1)]), h: `√${f(a)} = 0,${a}, √${f(b)} = 0,${b}` }; },
+];
+
+
+const N = v => (v < 0 ? "−" + -v : "" + v);
+const sg = v => (v < 0 ? "− " + -v : "+ " + v);           // " + 5" / " − 5"
+const poly = (b, c) => `x² ${b === 0 ? "" : sg(b).replace(/^([+−]) 1$/, "$1 ") + "x "}${c === 0 ? "" : sg(c) + " "}= 0`.replace(/ ([+−]) 1x/, " $1 x").replace("  ", " ");
+const pair = (a, b) => { const [p, q] = [a, b].sort((m, n) => m - n); return `${N(p)} və ${N(q)}`; };
+
+/* ---------- kvadrat tənliklər ---------- */
+const KV = [
+  // natamam: x² − 49 = 0
+  () => { const m = R(3, 15); return { t: `x² − ${m * m} = 0 tənliyinin kökləri hansılardır?`, a: `${m} və −${m}`, o: opts(`${m} və −${m}`, [`yalnız ${m}`, `${m * m} və −${m * m}`, `${m * 2} və −${m * 2}`]), h: `x² = ${m * m}` }; },
+  // natamam: x² − 5x = 0
+  () => { const m = R(2, 12) * P([1, -1]); return { t: `${poly(-m, 0)} tənliyinin kökləri hansılardır?`, a: pair(0, m), o: opts(pair(0, m), [`yalnız ${N(m)}`, pair(0, -m), pair(1, m)]), h: `x(x ${sg(-m)}) = 0` }; },
+  // köklərin tapılması (tam köklər)
+  () => { let p, q; do { p = R(-9, 9); q = R(-9, 9); } while (p === 0 || q === 0 || p === q || p === -q); const b = -(p + q), c = p * q;
+    return { t: `${poly(b, c)} tənliyinin kökləri hansılardır?`, a: pair(p, q), o: opts(pair(p, q), [pair(-p, -q), pair(p, -q), pair(p + 1, q - 1)]), h: `Viyet: x₁ + x₂ = ${N(p + q)}, x₁·x₂ = ${N(c)}` }; },
+  // Viyet: köklərin cəmi
+  () => { const b = R(-12, 12) || 7, c = R(-20, -1); return { t: `${poly(b, c)} tənliyinin köklərinin cəmi neçədir?`, a: N(-b), o: opts(N(-b), [N(b), N(c), N(-c), N(-b + 1), N(-b - 1)]), h: `Viyet: x₁ + x₂ = −b` }; },
+  // Viyet: köklərin hasili
+  () => { const b = R(-12, 12) || 5, c = R(-20, -1); return { t: `${poly(b, c)} tənliyinin köklərinin hasili neçədir?`, a: N(c), o: opts(N(c), [N(-c), N(-b), N(b), N(c + 1), N(c - 1)]), h: `Viyet: x₁·x₂ = c` }; },
+  // diskriminant
+  () => { const a = R(1, 3), b = R(-9, 9) || 4, c = R(-6, 6) || -2; const D = b * b - 4 * a * c; const t = `${a === 1 ? "" : a}x² ${b < 0 ? "− " + (b === -1 ? "" : -b) : "+ " + (b === 1 ? "" : b)}x ${sg(c)} = 0`;
+    return { t: `${t} tənliyinin diskriminantı neçədir?`, a: N(D), o: opts(N(D), [N(b * b + 4 * a * c), N(b * b - 2 * a * c), N(D + 4), N(-D)]), h: `D = b² − 4ac` }; },
+  // bir kökü olsun: x² + 6x + c = 0
+  () => { const k = R(2, 9) * P([1, -1]); return { t: `${poly(2 * k, 0).replace(" = 0", "")} + c = 0 tənliyinin yalnız bir kökü olması üçün c neçə olmalıdır?`, a: `${k * k}`, o: opts(`${k * k}`, [`${2 * k * k}`, N(-k * k), `${Math.abs(2 * k)}`]), h: `Bir kök: D = 0` }; },
+  // kökləri verilmiş tənlik
+  () => { let p, q; do { p = R(-7, 7); q = R(-7, 7); } while (p === 0 || q === 0 || p === q || p === -q); const right = poly(-(p + q), p * q);
+    return { t: `Kökləri ${N(p)} və ${N(q)} olan kvadrat tənlik hansıdır?`, a: right, o: opts(right, [poly(p + q, p * q), poly(-(p + q), -p * q), poly(p + q, -p * q)]), h: `Viyet: b = −(x₁ + x₂), c = x₁·x₂` }; },
+];
+
+/* ---------- üçbucaqlar ---------- */
+const UC = [
+  () => { const a = R(25, 85), b = R(25, 85); return { t: `Üçbucağın iki bucağı ${a}° və ${b}°-dir. Üçüncü bucaq neçə dərəcədir?`, a: `${180 - a - b}°`, o: opts(`${180 - a - b}°`, [`${a + b}°`, `${180 - a - b + 10}°`, `${360 - a - b}°`, `${90 - Math.abs(a - b)}°`]), h: `Bucaqların cəmi 180°` }; },
+  () => { const a = R(30, 80), b = R(30, 80); return { t: `Üçbucağın iki daxili bucağı ${a}° və ${b}°-dir. Üçüncü bucağa qonşu xarici bucaq neçə dərəcədir?`, a: `${a + b}°`, o: opts(`${a + b}°`, [`${180 - a - b}°`, `${180 - a}°`, `${a + b - 10}°`]), h: `Xarici bucaq ona qonşu olmayan iki daxili bucağın cəminə bərabərdir` }; },
+  () => { const v = 2 * R(10, 60); return { t: `Bərabəryanlı üçbucağın təpə bucağı ${v}°-dir. Oturacaqdakı bucaq neçə dərəcədir?`, a: `${(180 - v) / 2}°`, o: opts(`${(180 - v) / 2}°`, [`${180 - v}°`, `${v}°`, `${(180 - v) / 2 + 10}°`, `${90 - v}°`]), h: `Oturacaq bucaqları bərabərdir: (180° − ${v}°) : 2` }; },
+  () => { const T = P([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]), k = R(1, 3); const [a, b, c] = T.map(x => x * k);
+    return { t: `Düzbucaqlı üçbucağın hipotenuzu ${c}, bir kateti ${a}-dir. O biri katet neçədir?`, a: `${b}`, o: opts(`${b}`, [`${c - a}`, `${c + a}`, `${b + 1}`, `${b - 2}`]), h: `b = √(${c}² − ${a}²)` }; },
+  () => { const a = 2 * R(3, 15), h = R(3, 14); return { t: `Üçbucağın oturacağı ${a} sm, hündürlüyü ${h} sm-dir. Sahəsi neçə sm²-dir?`, a: `${a * h / 2}`, o: opts(`${a * h / 2}`, [`${a * h}`, `${a + h}`, `${2 * (a + h)}`, `${a * h / 2 + a}`]), h: `S = ½·a·h` }; },
+  () => { const c = 2 * R(4, 20); return { t: `Üçbucağın orta xətti ${c / 2} sm olarsa, ona paralel tərəf neçə sm-dir?`, a: `${c}`, o: opts(`${c}`, [`${c * 2}`, `${c / 2}`, `${c + 2}`]), h: `Orta xətt paralel tərəfin yarısıdır` }; },
+  () => { const h = 2 * R(4, 20); return { t: `Düzbucaqlı üçbucağın hipotenuzu ${h} sm, bir iti bucağı 30°-dir. Bu bucağın qarşısındakı katet neçə sm-dir?`, a: `${h / 2}`, o: opts(`${h / 2}`, [`${h}`, `${h * 2}`, `${h / 2 + 2}`]), h: `30°-li bucaq qarşısındakı katet hipotenuzun yarısıdır` }; },
+  () => { const k = R(2, 4), p = R(8, 30); return { t: `İki oxşar üçbucağın oxşarlıq əmsalı ${k}-dür. Kiçiyinin perimetri ${p} sm-dirsə, böyüyünün perimetri neçə sm-dir?`, a: `${p * k}`, o: opts(`${p * k}`, [`${p * k * k}`, `${p + k}`, `${p * (k + 1)}`]), h: `Perimetrlər nisbəti oxşarlıq əmsalına bərabərdir` }; },
+];
+
+/* ---------- faizlər ---------- */
+const FZ = [
+  () => { const p = 5 * R(1, 19), n = 20 * R(2, 25); return { t: `${n}-nin ${p}%-i neçədir?`, a: `${n * p / 100}`, o: opts(`${n * p / 100}`, [`${n * p / 10}`, `${n - n * p / 100}`, `${n * p / 100 + 10}`]), h: `${n} · ${p} : 100` }; },
+  () => { const p = 5 * R(1, 9), x = 20 * R(1, 30); const v = x * p / 100; return { t: `Hansı ədədin ${p}%-i ${v}-dir?`, a: `${x}`, o: opts(`${x}`, [`${x / 2}`, `${x * 2}`, `${x + 20}`, `${v + p}`]), h: `${v} : ${p} · 100` }; },
+  () => { const p = 5 * R(1, 9), price = 20 * R(2, 20); const v = price - price * p / 100; return { t: `Qiyməti ${price} manat olan mal ${p}% ucuzlaşdı. Yeni qiymət neçə manatdır?`, a: `${v}`, o: opts(`${v}`, [`${price * p / 100}`, `${price + price * p / 100}`, `${price - p}`]), h: `${price}-nin ${p}%-i = ${price * p / 100}` }; },
+  () => { const p = P([10, 20, 25, 50]); const ch = p * p / 100; return { t: `Malın qiyməti əvvəl ${p}% artdı, sonra ${p}% azaldı. Qiymət əvvəlkinə nisbətən necə dəyişdi?`, a: `${ch}% azaldı`, o: mix([`${ch}% azaldı`, `Dəyişmədi`, `${ch}% artdı`]), h: `100 → ${100 + p} → ${(100 + p) * (100 - p) / 100}` }; },
+  () => { const b = 20 * R(1, 10), p = P([10, 20, 25, 40, 50, 75]); const a = b * p / 100; return { t: `${a} ədədi ${b}-nin neçə faizidir?`, a: `${p}%`, o: opts(`${p}%`, [`${p * 2}%`, `${100 - p}%`, `${p + 5}%`]), h: `${a} : ${b} · 100` }; },
+  () => { const s = 100 * R(5, 30), p = P([10, 20]); const v = s * (100 + p) * (100 + p) / 10000; return { t: `Banka ${s} manat qoyuldu. Hər il məbləğ ${p}% artır. 2 ildən sonra neçə manat olar?`, a: `${v}`, o: opts(`${v}`, [`${s + 2 * s * p / 100}`, `${s + s * p / 100}`, `${v + 10}`]), h: `İkinci il faiz artmış məbləğə hesablanır` }; },
+];
+
+const TOPICS = [KOK, KV, UC, FZ];
+const TOPIC_NAMES = ["Kvadrat köklər", "Kvadrat tənliklər", "Üçbucaqlar", "Faizlər"];
+let lastT = -1;
+function bonusQ() { let ti; do { ti = R(0, 3); } while (ti === lastT); lastT = ti; const L = TOPICS[ti], i = R(0, L.length - 1); const q = L[i](); const fx = v => String(v).replace(/(\d)\.(\d)/g, "$1,$2"); q.t = fx(q.t); q.a = fx(q.a); q.o = q.o.map(fx); q.topic = ti; q.type = i; return q; }
+
+  const css = document.createElement("style");
+  css.textContent = `#bqbtn{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;font:800 1.05rem/1 inherit;font-family:inherit;padding:.8rem 1.4rem;border-radius:999px;border:0;background:linear-gradient(180deg,#ffe08a,#f0b93b);color:#2b1a10;box-shadow:0 4px 0 #a87a2c,0 0 24px rgba(255,210,110,.55);cursor:pointer;animation:bqp 1.6s ease-in-out infinite}
+@keyframes bqp{50%{box-shadow:0 4px 0 #a87a2c,0 0 40px rgba(255,210,110,.95)}}
+#bqov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,4,30,.82);backdrop-filter:blur(3px);touch-action:manipulation}
+#bqov .bx{width:min(720px,94vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#2a1760,#170b3a);border:2px solid #f0c463;border-radius:18px;padding:12px 16px;color:#f6ecd6;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#bqov .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;color:#d9c2ff}
+#bqov .hd b{color:#ffe3a3;font-size:1rem}
+#bqov .qt{font-size:clamp(1rem,4.2vmin,1.5rem);font-weight:700;margin:10px 0 12px;line-height:1.35}
+#bqov .op{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#bqov .op button{font:inherit;font-weight:800;font-size:clamp(.95rem,3.8vmin,1.3rem);padding:.75rem .4rem;border-radius:12px;border:2px solid #6c56c8;background:#241452;color:#fff;cursor:pointer}
+#bqov .op button:disabled{opacity:.55}
+#bqov .op button.ok{background:#1f7a4a;border-color:#6ee7b0}
+#bqov .op button.no{background:#7a1f2a;border-color:#ff8f8f}
+#bqov .ms{min-height:1.6em;margin-top:8px;font-weight:700;text-align:center;font-size:clamp(.9rem,3.6vmin,1.15rem)}
+#bqov .ft{display:flex;justify-content:center;margin-top:6px}
+#bqov .ft button{font:inherit;font-size:.85rem;padding:.45rem 1rem;border-radius:999px;border:1px solid #d9c2ff;background:transparent;color:#d9c2ff;cursor:pointer}`;
+  document.head.appendChild(css);
+  const btn = document.createElement("button"); btn.id = "bqbtn"; btn.textContent = "⭐ Bonus suallar (+5 xal)"; btn.style.display = "none"; document.body.appendChild(btn);
+  const ov = document.createElement("div"); ov.id = "bqov"; ov.style.display = "none";
+  ov.innerHTML = `<div class="bx" role="dialog" aria-label="Bonus sual"><div class="hd"><span id="bqtp"></span><span>Bonus: <b id="bqn">0</b> düz · <b id="bqx">+0</b> xal</span></div><div class="qt" id="bqq"></div><div class="op" id="bqo"></div><div class="ms" id="bqm"></div><div class="ft"><button id="bqc">Dünyaya qayıt</button></div></div>`;
+  document.body.appendChild(ov);
+  ["pointerdown", "touchstart", "mousedown", "keydown", "wheel"].forEach(ev => ov.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  let q = null, busy = false, waitUntil = 0, tmr = 0, open = false;
+  const el = id => document.getElementById(id);
+  function stats() { const n = (G.S && G.S.bq) || 0; el("bqn").textContent = n; el("bqx").textContent = "+" + n * 5; }
+  function next() {
+    q = bonusQ(); busy = false; el("bqtp").textContent = "⭐ Bonus sual · " + TOPIC_NAMES[q.topic];
+    el("bqq").textContent = q.t; el("bqm").textContent = ""; el("bqm").style.color = "";
+    el("bqo").innerHTML = ""; q.o.forEach(v => { const b = document.createElement("button"); b.textContent = v; b.onclick = () => answer(b, v); el("bqo").appendChild(b); }); stats();
+  }
+  function waitTick() {
+    const left = Math.ceil((waitUntil - Date.now()) / 1000);
+    if (left > 0) { el("bqm").innerHTML = `Səhv! Düz cavab: <b>${q ? q.a.replace(/</g, "&lt;") : ""}</b><br>Növbəti sual <b>${left}</b> saniyədən sonra…`; el("bqm").style.color = "#ff9f9f"; tmr = setTimeout(waitTick, 250); }
+    else { waitUntil = 0; next(); }
+  }
+  function answer(b, v) {
+    if (busy || !q) return; busy = true; const S = G.S; [...el("bqo").children].forEach(x => { x.disabled = true; if (x.textContent === q.a) x.classList.add("ok"); });
+    if (v === q.a) { S.bq = (S.bq || 0) + 1; S.pts += 5; S.rt = Date.now(); try { save(); pub(); hud(); } catch (e) {} snd("star"); el("bqm").textContent = "Düzdür! +5 xal"; el("bqm").style.color = "#8ff0b8"; stats(); tmr = setTimeout(next, 900); }
+    else { b.classList.add("no"); snd("bad"); waitUntil = Date.now() + 15000; waitTick(); }
+  }
+  function show() { if (open) return; open = true; ov.style.display = "flex"; btn.style.display = "none"; clearTimeout(tmr); if (waitUntil > Date.now()) { if (!q) q = bonusQ(); el("bqtp").textContent = "⭐ Bonus sual · " + TOPIC_NAMES[q.topic]; el("bqq").textContent = q.t; el("bqo").innerHTML = ""; stats(); waitTick(); } else next(); }
+  function hide() { open = false; ov.style.display = "none"; clearTimeout(tmr); if (waitUntil > Date.now()) { /* gözləmə davam edir */ } else if (busy) { busy = false; } }
+  btn.onclick = () => { try { snd("ui"); } catch (e) {} show(); };
+  el("bqc").onclick = hide;
+  setInterval(() => {
+    let can = false;
+    try { can = !!(G.S && G.S.fin && !TEACH && W && W.go && !JF.on && !G.Qs); } catch (e) { can = false; }
+    if (open && (JF.on || TEACH)) hide();
+    btn.style.display = can && !open ? "block" : "none";
+  }, 400);
+  return { show, hide, bonusQ, cur: () => q, isOpen: () => open };
+})();
+
 (async () => {
   try { if (!("WebGLRenderingContext" in window)) throw new Error("WebGL yoxdur"); await setup(); }
   catch (e) { console.error(e); $("loadmsg").textContent = "Bu cihaz 3D qrafikanı dəstəkləmir: " + (e.message || e); return; }
   bindInput(); $("loadmsg").classList.add("hide"); $("startbtn").disabled = false; $("startbtn").focus();
-  if (TEST) window.__L2 = { GH, G, W, STG, players, dig2, toBalcony, doWave, showRank, openStage, attempt, closeQ, givePart, enterTower, start: () => $("startbtn").click(), cam: () => cam, peers: () => PEERS, finalDone, startJoint, startClimax, sendLight, endCine, CHARS, hero: () => hero };
+  if (TEST) window.__L2 = { GH, G, W, STG, players, dig2, toBalcony, doWave, showRank, openStage, attempt, closeQ, givePart, enterTower, start: () => $("startbtn").click(), cam: () => cam, peers: () => PEERS, finalDone, startJoint, startClimax, sendLight, endCine, CHARS, hero: () => hero, BQ };
 })();

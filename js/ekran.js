@@ -47,7 +47,7 @@ function ingest(team, st, serverNow) {
     const key = d.n.trim().toLowerCase().slice(0, 16), name = d.n.trim().slice(0, 16);
     const P = T.players[key] || (T.players[key] = { n: name, p: 0, s: 0, f: 0, c: +d.c || 0, first: Date.now() });
     const pi = peerInfo[id] || (peerInfo[id] = { k: 0 });
-    const p = Math.min(5, Math.max(0, +d.p || 0)), f = d.f ? 1 : 0, s = plausiblePts(d.s, d.p, f), k = +d.k || 0;
+    const p = Math.min(5, Math.max(0, +d.p || 0)), f = d.f ? 1 : 0, s = plausiblePts(d.s, d.p, f, d.b), k = +d.k || 0;
     if (k >= 1 && k <= 5) pi.k = k;
     if (!P.seen) { P.seen = 1; if (!P.p && !P.s) event(team, `<b>${esc(name)}</b> oyuna qoşuldu`); }
     if (p > P.p) { const stg = pi.k ? pi.k - 1 : -1; event(team, `<b>${esc(name)}</b> ${stg >= 0 ? `${STAGES[stg]}: <i>${PARTS[stg]}</i> tapdı` : `yeni hissə tapdı (${p}/5)`}`); }

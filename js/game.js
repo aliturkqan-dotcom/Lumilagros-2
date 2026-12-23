@@ -247,7 +247,7 @@ function spotList() {
   if (S.sub[1] < 1) o.push({ x: b.cx + 11.8, z: b.cz, r: 3.2, t: "Körpüyə bax", fn: () => openStage(1) }); else if (!S.parts[1]) o.push({ x: b.cx - .8, z: b.cz + .2, r: 3.6, t: "Torpağı qaz", fn: dig2 });
   if (S.sub[2] < 1) o.push({ x: c.cx, z: c.cz, r: 3.8, t: "Güzgüyə bax", fn: () => openStage(2) });
   if (S.sub[3] < 1) o.push({ x: d.cx - 1, z: d.cz + .4, r: 4.6, t: "Dişli çarxı seç", fn: () => openStage(3) });
-  if (S.sub[4] < 1) o.push({ x: e.cx - 11.5, z: e.cz, r: 4.2, t: "Gölə bax", fn: () => openStage(4) });
+  if (S.sub[4] < 1) { o.push({ x: e.cx - 11.5, z: e.cz, r: 4.2, t: "Gölə bax", fn: () => openStage(4) }); o.push({ x: e.cx, z: e.cz, r: 7, t: "Gölə bax", fn: () => openStage(4) }); }
   if (!S.fin) { if (partsN() === 5) o.push({ x: TW.x, z: TW.z + 8.6, r: 3.4, t: "Qüllənin qapısını aç", fn: enterTower }); else o.push({ x: TW.x, z: TW.z + 8.6, r: 3.4, t: `Qüllə (${partsN()}/5 hissə)`, fn: () => toast("Qüllə bütün 5 hissəni gözləyir…"), dis: 1 }); }
   return o;
 }
@@ -476,7 +476,8 @@ function start() {
   W.flag.target = S.fin ? 1 : 0; W.go = true; updTower(); showFinBtns(); pub(); if (S.fin && !RM) $("solobtn").classList.remove("hide");
   A.ambienceStart(); A.setMood("explore");
   if (!TEACH) setTimeout(() => toast(IS_TOUCH ? "Sol tərəfdə barmağını sürüşdür — yeri. Sağ tərəf — kameranı çevir." : "WASD — yeri, Shift — yavaş, Boşluq — tullan, G — əl yellə"), 4200);
-  toast(TEACH ? "Müəllim rejimi" : resumed ? "Qaldığın yerdən davam edirsən" : "Ay Meşəsinə xoş gəldin"); A.say("¡Lumilagros!"); if (partsN() === 5 && !S.fin) setTimeout(() => toast("5 hissə hazırdır! Qülləyə get"), 2600);
+  if (TEACH) { try { A.setMusicVol(1.1); } catch (e) {} }
+  toast(TEACH ? "Müəllim rejimi" : resumed ? "Qaldığın yerdən davam edirsən" : "LUMİLAGROS-a xoş gəldin!"); A.say("¡Lumilagros!"); if (partsN() === 5 && !S.fin) setTimeout(() => toast("5 hissə hazırdır! Qülləyə get"), 2600);
 }
 function jump() { if (W && W.go && !G.Qs && !W.balc && !W.inside && W.jy < .02 && hero) { W.vy = 7.5; snd("jump"); } }
 async function begin(teacher) {

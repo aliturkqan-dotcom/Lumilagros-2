@@ -1,6 +1,8 @@
 /* LUMİLAGROS 2.0 — səs mühərriki.
    Bütün səslər Web Audio API ilə real vaxtda sintez olunur (fayl yükləmək lazım deyil):
    reverb (konvolyusiya), FM zənglər, səs-küy filtrləri, generativ musiqi və gecə meşəsi ambiyansı. */
+let MUSV = .32; // fon musiqisinin səviyyəsi (müəllim/proyektor üçün daha gur)
+export function setMusicVol(v) { MUSV = v; try { if (musBus) musBus.gain.setTargetAtTime(v, ctx.currentTime, .3); } catch (e) {} }
 let ctx = null, master, comp, sfxBus, musBus, ambBus, revIn, NOISE = null, MUTED = false;
 try { MUTED = localStorage.getItem("lmg2_mute") === "1"; } catch (e) {}
 const N2F = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -19,7 +21,7 @@ export function init() {
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .22;
   master.connect(comp); comp.connect(ctx.destination);
   sfxBus = ctx.createGain(); sfxBus.gain.value = .8; sfxBus.connect(master);
-  musBus = ctx.createGain(); musBus.gain.value = .32; musBus.connect(master);
+  musBus = ctx.createGain(); musBus.gain.value = MUSV; musBus.connect(master);
   ambBus = ctx.createGain(); ambBus.gain.value = .5; ambBus.connect(master);
   const conv = ctx.createConvolver(); conv.buffer = irBuffer(3.2, 3.2);
   revIn = ctx.createGain(); revIn.gain.value = 1; const revOut = ctx.createGain(); revOut.gain.value = .55;

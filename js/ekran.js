@@ -38,6 +38,7 @@ function chime(big) { if (!SOUND) return; try { AC = AC || new (window.AudioCont
 function flash(team) { const el = document.querySelector(`.team[data-t="${team}"]`); if (!el) return; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); }
 function event(team, txt, big) { MEM.events.unshift({ t: Date.now(), team, txt }); MEM.events = MEM.events.slice(0, 40); flash(team); chime(big); dirty = true; }
 
+let RESET_AT = 0; try { RESET_AT = +localStorage.getItem(KEY + "_reset") || 0; } catch (e) {}
 function ingest(team, st, serverNow) {
   const T = MEM.teams[team]; let jf = 0, jfls = 0;
   for (const id in st) {
@@ -45,6 +46,7 @@ function ingest(team, st, serverNow) {
     if (d.tch) { if (+d.jf > 0 && Date.now() / 1000 - +d.jf < 1800 && +d.jp !== 2) jf = Math.max(jf, +d.jf); continue; }
     if (typeof d.n !== "string" || !d.n.trim()) continue;
     const key = d.n.trim().toLowerCase().slice(0, 16), name = d.n.trim().slice(0, 16);
+    if (typeof d.ts === "number") { const off = (serverNow || Date.now()) - Date.now(); if (RESET_AT && d.ts - off < RESET_AT) continue; if (!T.players[key] && (serverNow || Date.now()) - d.ts > 600000) continue; }
     const P = T.players[key] || (T.players[key] = { n: name, p: 0, s: 0, f: 0, c: +d.c || 0, first: Date.now() });
     const pi = peerInfo[id] || (peerInfo[id] = { k: 0 });
     const p = Math.min(5, Math.max(0, +d.p || 0)), f = d.f ? 1 : 0, s = plausiblePts(d.s, d.p, f, d.b), k = +d.k || 0;
@@ -108,7 +110,7 @@ TEAMS.forEach(t => { watchRoom(roomCode(t), (st, now, err) => { LIVE[t] = !err; 
 render();
 $("snd").onclick = () => { SOUND = !SOUND; $("snd").textContent = SOUND ? "Səs: açıq" : "Səs: bağlı"; $("snd").setAttribute("aria-pressed", SOUND ? "true" : "false"); chime(); };
 $("full").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
-let rt = 0; $("reset").onclick = () => { if (!rt) { $("reset").textContent = "Əminsən? Yenə bas"; rt = setTimeout(() => { rt = 0; $("reset").textContent = "Nəticələri sıfırla"; }, 4000); return; } clearTimeout(rt); rt = 0; MEM = { teams: {}, events: [] }; TEAMS.forEach(t => MEM.teams[t] = { players: {} }); saveMem(); $("reset").textContent = "Nəticələri sıfırla"; location.reload(); };
+let rt = 0; $("reset").onclick = () => { if (!rt) { $("reset").textContent = "Əminsən? Yenə bas"; rt = setTimeout(() => { rt = 0; $("reset").textContent = "Nəticələri sıfırla"; }, 4000); return; } clearTimeout(rt); rt = 0; MEM = { teams: {}, events: [] }; TEAMS.forEach(t => MEM.teams[t] = { players: {} }); saveMem(); try { localStorage.setItem(KEY + "_reset", String(Date.now())); } catch (e) {} $("reset").textContent = "Nəticələri sıfırla"; location.reload(); };
 if (REJIM === "sinaq") { const sb = document.querySelector(".sub"); sb.textContent = "Sınaq rejimi — nəticələr əsas yarışa düşmür"; sb.style.color = "#9dffc8"; }
 else { const sb = document.querySelector(".sub"); sb.textContent = "YARIŞ — canlı nəticələr"; sb.style.color = "#F6B93B"; sb.style.fontWeight = "800"; sb.style.letterSpacing = ".08em"; }
 if (DEV && qs.has("test")) window.__EK = { MEM, render: () => { dirty = true; render(); } };
